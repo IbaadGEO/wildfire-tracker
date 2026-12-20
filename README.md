@@ -6,7 +6,7 @@
 
 [![Live map](https://img.shields.io/badge/live_map-ibaadgeo.github.io-E8447A?style=flat-square)](https://ibaadgeo.github.io/wildfire-tracker/risk_map.html) ![Data: public and cited](https://img.shields.io/badge/data-public_%26_cited-2f9e44?style=flat-square) [![Code: MIT](https://img.shields.io/badge/code-MIT-868e96?style=flat-square)](LICENSE)
 
-<a href="https://ibaadgeo.github.io/wildfire-tracker/risk_map.html"><img src="docs/media/risk_map.jpg" width="820" alt="World map of new fires first seen between the 13th and 19th of December 2026 in the United States, Brazil and Australia. Pink dots are fires in the model's top 10% risk band, dark dots are lower risk. Most pink dots are in Australia."></a>
+<a href="https://ibaadgeo.github.io/wildfire-tracker/risk_map.html"><img src="docs/media/map_tour.webp" width="820" alt="Animation of the live risk map. It opens on the world view of new fires in the United States, Brazil and Australia, pans to Australia and zooms into northern Queensland. A cursor clicks the top-scored fire and its details open: first seen 16 Dec, 82 hotspots on day one, 523 MW of fire radiative power, model score 1.00. The map then zooms back out."></a>
 
 <sub>New fires from the 13th to the 19th of December 2026, coloured by the model's risk score. The live map is rescored every morning by a GitHub Action. Basemap © OpenStreetMap contributors.</sub>
 
@@ -193,6 +193,7 @@ python model.py                    # weather, training, 2024 test, charts -> res
 python static_check.py             # static-source rule vs NASA labels
 python score_live.py               # score the last week's new fires -> risk_map.html
 python docs/animations.py          # animated figures -> docs/media/*.webp
+python docs/map_tour.py            # hero animation of the live map (needs playwright and Edge)
 python wildfires.py --area 129,-20,146,-10 --days 5   # the five-day tracker
 ```
 
