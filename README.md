@@ -10,26 +10,28 @@ Outputs: [fires_map.html](fires_map.html) (interactive map), [fires_summary.csv]
 
 ## How it works
 
-The VIIRS instrument on NOAA's polar-orbiting satellites flags 375 m pixels that are much hotter than their surroundings. FIRMS publishes each flagged pixel as one row: latitude, longitude, date, time, a confidence level and fire radiative power (FRP, in megawatts), which is roughly how intense the fire is at that spot. A large fire covers hundreds of pixels, so it shows up as hundreds of rows, and nothing in the data says which rows belong to the same fire.
+A satellite passes over and its VIIRS sensor marks every 375 m pixel that is much hotter than the ground around it. NASA FIRMS puts each of those pixels in a table as one row, with its position, date, time, a confidence level and its fire radiative power (FRP, in megawatts). FRP is a rough measure of how hard that spot is burning.
 
-DBSCAN groups them. Two hotspots are neighbours if they are within `eps` of each other. A point with at least `min_samples` points in its neighbourhood (counting itself) is a core point, clusters grow outward from core points, and anything not reachable from one is labelled `-1`, noise. Each cluster is one fire.
+The problem is that one big fire covers hundreds of pixels. The table gives me hundreds of separate dots and no label saying which dots are the same fire.
+
+I used DBSCAN to group them. It works on distance. If a dot has at least `min_samples` dots within `eps` of it (itself included), it starts or joins a cluster, and the cluster keeps growing through any dot that passes the same test. A dot that never gets pulled into a cluster is labelled `-1`, which means noise. I treat each cluster as one fire.
 
 ```python
 coords = np.radians(df[["latitude", "longitude"]])
 labels = DBSCAN(eps=1.5 / 6371, min_samples=3, metric="haversine").fit_predict(coords)
 ```
 
-The haversine metric measures great-circle distance on a unit sphere, so it takes coordinates in radians and returns distances in radians. Dividing 1.5 km by Earth's radius (6,371 km) turns it into the same unit. With `eps=1.5` and no conversion, every hotspot on Earth would be within 1.5 radians (about 9,500 km) of its neighbours and the whole map would become one cluster. `test_wildfires.py` checks that two blobs 10 km apart stay separate and that an isolated dot becomes noise.
+Haversine distance is the distance along the curve of the Earth. Scikit-learn works it out on a sphere of radius 1, so the coordinates have to go in as radians and the answer comes out in radians. That means `eps` has to be in radians too. I divide 1.5 km by the Earth's radius (6,371 km) to get it. If I left `eps` as 1.5, that would mean 1.5 radians, about 9,500 km, and every hotspot on the planet would end up in one cluster. `test_wildfires.py` checks this: two groups of dots 10 km apart must stay as two fires, and a lone dot must come out as noise.
 
-All five days are clustered together, so a fire keeps one ID as it grows. For each fire and day the script records the hotspot count, total FRP, the centre point, a rough burning area (the convex hull of that day's points, in km²) and how far and in which direction the centre moved since the fire's previous day.
+I cluster all five days in one go, so a fire keeps the same ID while it grows. Then for each fire on each day I work out how many hotspots it had, its total FRP, its centre point and a rough area. The area is the convex hull of that day's dots in km² (the smallest shape with no inward bends that fits round them all). I also record how far the centre moved since the previous day and in which direction, which shows the way the fire is spreading.
 
 ### Parameters
 
-`eps = 1.5 km`. Adjacent VIIRS pixels are about 375 m apart, and up to roughly 800 m apart at the edge of the scan, so 1.5 km links pixels from the same fire front with room for a few unburnt or cloud-covered pixels in between. It is small enough that separate fires a few kilometres apart stay separate (the map shows no long chains).
+`eps = 1.5 km`. Neighbouring VIIRS pixels are about 375 m apart, and up to about 800 m apart near the edge of the satellite's view. A gap of 1.5 km still links pixels along the same fire front if a few pixels between them are unburnt or under cloud. It is also short enough that two fires a few kilometres apart stay separate. On the map the clusters are compact patches, with no long chains running across the region.
 
-`min_samples = 3`. One or two isolated hot pixels are often a single burning pile, a hot roof or a false detection. Three is the smallest group that looks like a spreading fire.
+`min_samples = 3`. One or two hot pixels on their own are often something small, such as a burning pile or a false detection. Three is the smallest group I count as a fire.
 
-Low-confidence detections (`l` in the area API, `low` in the global files) are dropped before clustering.
+Before clustering I drop low-confidence detections (`l` in the area API, `low` in the global files).
 
 ## Results
 
