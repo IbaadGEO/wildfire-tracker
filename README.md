@@ -113,7 +113,7 @@ I flagged clusters that appeared every day for five days, moved no more than 1 k
 
 [Open the map](https://ibaadgeo.github.io/wildfire-tracker/risk_map.html) and select a fire to see what the satellite picked up on its first day. Pink marks the highest-scoring 10% that week. Grey means the fire was already there when the seven-day window opened, so I couldn't tell when it started.
 
-The scores rank fires within that week. A score of 1.00 doesn't mean a fire is certain to grow large. **This is a learning project and isn't suitable for emergency decisions.**
+The scores rank fires within that week. A score of 1.00 doesn't mean a fire is certain to grow large.
 
 - The map uses NOAA-20 and Open-Meteo. I trained on S-NPP and NASA POWER, so pass times and weather inputs differ.
 - The map boundaries include parts of neighbouring countries. The latest day may still be missing satellite passes.
@@ -177,6 +177,10 @@ The results are in [metrics.json](results/metrics.json), [static_check.json](res
 Data accessed on the 20th of December 2026.
 
 </details>
+
+## Notices
+
+This is a learning project and isn't suitable for emergency decisions.
 
 ## Licence
 
