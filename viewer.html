@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wildfire Tracker animations</title>
+<style>
+  :root { --ink: #3A1C2B; --pink: #E8447A; --grey: #675b62; --line: #e6e0e3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #faf8f9; }
+  main { max-width: 880px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  header p { margin: 0 0 8px; color: var(--grey); }
+  header a { color: var(--pink); }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 24px; scroll-margin-top: 16px; }
+  section:target { border-color: var(--pink); }
+  h2 { font-size: 1.1rem; margin: 0 0 4px; }
+  section > p { margin: 0 0 12px; color: var(--grey); font-size: .95rem; }
+  .stage { position: relative; background: #fff; }
+  canvas, .stage img { display: block; width: 100%; height: auto; }
+  .bar { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  button { font: inherit; font-size: .9rem; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 6px;
+           min-width: 44px; min-height: 36px; padding: 4px 10px; cursor: pointer; }
+  button:hover { border-color: var(--ink); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+  button.play { background: var(--ink); color: #fff; border-color: var(--ink); min-width: 80px; }
+  input[type=range] { flex: 1; min-width: 140px; accent-color: var(--pink); }
+  .count { font-variant-numeric: tabular-nums; color: var(--grey); font-size: .85rem; min-width: 64px; text-align: right; }
+  .note { color: var(--grey); font-size: .85rem; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Wildfire Tracker animations</h1>
+    <p>Pause any animation, step through it frame by frame or drag the slider. Keyboard: Space plays or pauses, the arrow keys step.</p>
+    <p><a href="https://github.com/IbaadGEO/wildfire-tracker">Back to the project</a> · <a href="risk_map.html">Live map</a></p>
+  </header>
+
+  <section id="map_tour" data-src="docs/media/map_tour.gif">
+    <h2>The live map</h2>
+    <p>Zooming into northern Queensland and opening the top-scored fire, 13th to 19th of December 2026.</p>
+  </section>
+  <section id="budget" data-src="docs/media/budget.gif">
+    <h2>Alert budget</h2>
+    <p>Share of large 2024 fires caught as the list grows from 1% to 30% of new fires.</p>
+  </section>
+  <section id="pr_curves" data-src="docs/media/pr_curves.gif">
+    <h2>Precision and recall</h2>
+    <p>Each ranking's precision as recall rises across the 2024 test year.</p>
+  </section>
+  <section id="two_fires" data-src="docs/media/two_fires.gif">
+    <h2>Two fires, day by day</h2>
+    <p>One fire the model ranked in its top 1% on day one, and one it ranked outside its top 10%.</p>
+  </section>
+  <section id="season" data-src="docs/media/season.gif">
+    <h2>2024 month by month</h2>
+    <p>New fires each month, with fires that grew past 10 km² in pink.</p>
+  </section>
+</main>
+<script>
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+async function decode(src) {
+  const data = await (await fetch(src)).arrayBuffer();
+  const dec = new ImageDecoder({ data, type: "image/gif" });
+  await dec.tracks.ready;
+  const frames = [];
+  for (let i = 0; i < dec.tracks.selectedTrack.frameCount; i++) {
+    const { image } = await dec.decode({ frameIndex: i });
+    frames.push({ bmp: await createImageBitmap(image), ms: Math.max(20, (image.duration || 100000) / 1000) });
+    image.close();
+  }
+  dec.close();
+  return frames;
+}
+
+function button(label, text, cls) {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = text; b.setAttribute("aria-label", label);
+  if (cls) b.className = cls;
+  return b;
+}
+
+async function setup(sec) {
+  const name = sec.querySelector("h2").textContent;
+  const stage = document.createElement("div");
+  stage.className = "stage";
+  sec.append(stage);
+  if (!("ImageDecoder" in window)) {  // older browsers: show the plain looping GIF
+    stage.innerHTML = `<img src="${sec.dataset.src}" alt="${name}">`;
+    sec.insertAdjacentHTML("beforeend", "<p class='note'>This browser cannot pause GIFs here. Chrome, Edge and Safari can.</p>");
+    return;
+  }
+  const frames = await decode(sec.dataset.src);
+  const canvas = document.createElement("canvas");
+  canvas.width = frames[0].bmp.width; canvas.height = frames[0].bmp.height;
+  canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", name);
+  stage.append(canvas);
+  const ctx = canvas.getContext("2d");
+
+  const bar = document.createElement("div");
+  bar.className = "bar";
+  const back = button(`Previous frame of ${name}`, "◀"), play = button(`Play ${name}`, "Play", "play"),
+        next = button(`Next frame of ${name}`, "▶");
+  const slider = Object.assign(document.createElement("input"), { type: "range", min: 0, max: frames.length - 1, value: 0 });
+  slider.setAttribute("aria-label", `Frame of ${name}`);
+  const count = document.createElement("span");
+  count.className = "count";
+  bar.append(back, play, next, slider, count);
+  sec.append(bar);
+
+  let i = 0, timer = null;
+  const show = k => {
+    i = (k + frames.length) % frames.length;
+    ctx.drawImage(frames[i].bmp, 0, 0);
+    slider.value = i;
+    count.textContent = `${i + 1} / ${frames.length}`;
+  };
+  const tick = () => { show(i + 1); timer = setTimeout(tick, frames[i].ms); };
+  const pause = () => { clearTimeout(timer); timer = null; play.textContent = "Play"; play.setAttribute("aria-label", `Play ${name}`); };
+  const start = () => { pause(); timer = setTimeout(tick, frames[i].ms); play.textContent = "Pause"; play.setAttribute("aria-label", `Pause ${name}`); };
+  play.onclick = () => (timer ? pause() : start());
+  back.onclick = () => { pause(); show(i - 1); };
+  next.onclick = () => { pause(); show(i + 1); };
+  slider.oninput = () => { pause(); show(+slider.value); };
+  sec.tabIndex = -1;
+  sec.addEventListener("keydown", e => {
+    if (e.target === slider && e.key.startsWith("Arrow")) return;  // the slider handles its own arrows
+    if (e.key === " ") { e.preventDefault(); play.click(); }
+    if (e.key === "ArrowLeft") back.click();
+    if (e.key === "ArrowRight") next.click();
+  });
+  show(0);
+  if (!still) start();
+  if (location.hash === `#${sec.id}`) sec.scrollIntoView();  // the page grew while frames decoded
+}
+
+document.querySelectorAll("section[data-src]").forEach(s => setup(s).catch(err => {
+  s.insertAdjacentHTML("beforeend", `<img src="${s.dataset.src}" alt=""><p class='note'>Could not load the frame controls (${err.message}).</p>`);
+}));
+</script>
+</body>
+</html>

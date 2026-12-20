@@ -8,7 +8,7 @@
 
 <a href="https://ibaadgeo.github.io/wildfire-tracker/risk_map.html"><img src="docs/media/map_tour.gif" width="820" alt="The map zooms into northern Queensland and opens a fire with 82 hotspots on its first day and a model score of 1.00."></a>
 
-<sub>Map replay from the 13th to the 19th of December 2026. Basemap © OpenStreetMap contributors.</sub>
+<sub>Map replay from the 13th to the 19th of December 2026. Basemap © OpenStreetMap contributors. [Pause or step through](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#map_tour)</sub>
 
 <sub>By [Ibaad Sidik](https://github.com/IbaadGEO)</sub>
 
@@ -32,12 +32,16 @@ Of the 134,798 fires I tracked in 2024, 4,185 (3.1%) reached my threshold for a 
 
 <img src="docs/media/budget.gif" width="620" alt="Animation: as the alert budget grows from 1% to 30% of new 2024 fires, the share of large fires caught rises for both rankings. Gradient boosting stays above the size rule throughout, reaching 64% against 58% at a 10% budget.">
 
+<sub>[Pause or step through](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#budget)</sub>
+
 Even if I cut the list down to 1% of new fires, the model still picked up 25% of the large ones, compared with 22% for hotspot count.
 
 <details>
 <summary>Precision and recall across the full ranking</summary>
 
 <img src="docs/media/pr_curves.gif" width="560" alt="Animation: precision against recall on the 2024 test year for three rankings. Gradient boosting (PR-AUC 0.45) sits above logistic regression (0.40) and the day-one size rule (0.37) along most of the curve. A dotted line at 3.1% marks random ranking.">
+
+<sub>[Pause or step through](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#pr_curves)</sub>
 
 Recall tells me what share of all large fires made the list. Precision tells me what share of the fires on that list grew large. PR-AUC summarises how the two change as I extend the list. A random ranking would score about 0.03.
 
@@ -46,6 +50,8 @@ Recall tells me what share of all large fires made the list. Precision tells me 
 ### The fire I would have missed
 
 <img src="docs/media/two_fires.gif" width="820" alt="Animation of two 2024 fires in the western United States, day by day. Left: a fire that covered about 14 km² on its first day, ranked in the top 1%, grew to 140 km² over 10 days. Right: a fire with 6 hotspots on day one, ranked outside the top 10% (top 29%), grew to 292 km² over 7 days.">
+
+<sub>[Pause or step through](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#two_fires)</sub>
 
 The fire on the left had 75 hotspots spread over about 14 km² on day one. It made the top 1%.
 
@@ -65,6 +71,8 @@ I ranked each country's fires separately to see how many large fires made its ow
 On the combined list, 1,061 of the 1,512 large fires I missed were in Brazil. In August and September alone, Brazil had 1,448 large fires, more than any other country in the study had all year.
 
 <img src="docs/media/season.gif" width="820" alt="Animation of 2024 month by month. Each frame maps that month's new fires in the Americas and Australia, with fires that grew past 10 km² in pink. Brazil fills with pink in August and September; Australia has most large fires in October and November; Canada peaks in July and August.">
+
+<sub>[Pause or step through](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#season)</sub>
 
 I'd try adding land cover next. Two fires can look similar on day one, but I'd like to know whether a burn on pasture borders a forest. Research on fires spreading from managed pastures in the Brazilian Amazon gave me a reason to test that idea (Cano-Crespo et al., 2015). I haven't tested it yet.
 
