@@ -1,96 +1,198 @@
-# Wildfire tracker from space
+<div align="center">
 
-![Fires 60 and 63 near Forsayth, Queensland, on the interactive map](map_screenshot.jpg)
+# Wildfire Tracker from Space
 
-Satellite fire detections from NASA FIRMS, grouped into individual fires with DBSCAN and tracked day by day. The run below covers northern Australia (Top End, Gulf Country and Cape York) from the 15th to the 19th of December 2026.
+**Which new fires will grow large? A model that ranks fires on their first day, trained on 2023 and tested on 2024 satellite data**
 
-**[Open the live map](https://ibaadgeo.github.io/wildfire-tracker/fires_map.html)**
+[![Live map](https://img.shields.io/badge/live_map-ibaadgeo.github.io-E8447A?style=flat-square)](https://ibaadgeo.github.io/wildfire-tracker/risk_map.html) ![Data: public and cited](https://img.shields.io/badge/data-public_%26_cited-2f9e44?style=flat-square) [![Code: MIT](https://img.shields.io/badge/code-MIT-868e96?style=flat-square)](LICENSE)
 
-Outputs: [fires_map.html](fires_map.html) (interactive map), [fires_summary.csv](fires_summary.csv) (one row per fire per day), [top5_fires.png](top5_fires.png) and [fires_overview.png](fires_overview.png).
+<a href="https://ibaadgeo.github.io/wildfire-tracker/risk_map.html"><img src="docs/media/risk_map.jpg" width="820" alt="World map of new fires first seen between the 13th and 19th of December 2026 in the United States, Brazil and Australia. Pink dots are fires in the model's top 10% risk band, dark dots are lower risk. Most pink dots are in Australia."></a>
 
-## How it works
+<sub>New fires from the 13th to the 19th of December 2026, coloured by the model's risk score. Basemap © OpenStreetMap contributors.</sub>
 
-A satellite passes over and its VIIRS sensor marks every 375 m pixel that is much hotter than the ground around it. NASA FIRMS puts each of those pixels in a table as one row, with its position, date, time, a confidence level and its fire radiative power (FRP, in megawatts). FRP is a rough measure of how hard that spot is burning.
+| **284,313** | **64%** | **10&nbsp;km²** | **4** |
+|:---:|:---:|:---:|:---:|
+| fire events tracked | of large fires caught in the top 10% | "large fire" threshold | countries |
 
-The problem is that one big fire covers hundreds of pixels. The table gives me hundreds of separate dots and no label saying which dots are the same fire.
+**[Open the live map](https://ibaadgeo.github.io/wildfire-tracker/risk_map.html)** · [What it does](#what-it-does) · [Results](#results) · [Method](#method-at-a-glance) · [Sources](#references)
 
-I used DBSCAN to group them. It works on distance. If a dot has at least `min_samples` dots within `eps` of it (itself included), it starts or joins a cluster, and the cluster keeps growing through any dot that passes the same test. A dot that never gets pulled into a cluster is labelled `-1`, which means noise. I treat each cluster as one fire.
+<sub>By [Ibaad Sidik](https://github.com/IbaadGEO)</sub>
 
-```python
-coords = np.radians(df[["latitude", "longitude"]])
-labels = DBSCAN(eps=1.5 / 6371, min_samples=3, metric="haversine").fit_predict(coords)
-```
+</div>
 
-Haversine distance is the distance along the curve of the Earth. Scikit-learn works it out on a sphere of radius 1, so the coordinates have to go in as radians and the answer comes out in radians. That means `eps` has to be in radians too. I divide 1.5 km by the Earth's radius (6,371 km) to get it. If I left `eps` as 1.5, that would mean 1.5 radians, about 9,500 km, and every hotspot on the planet would end up in one cluster. `test_wildfires.py` checks this: two groups of dots 10 km apart must stay as two fires, and a lone dot must come out as noise.
+A satellite spots thousands of new fires every day, and nearly all of them burn out small. A few become large. This project asks whether you can tell which ones from what the satellite sees on the fire's first day. I tracked every fire NASA's VIIRS sensor recorded in Australia, the United States, Canada and Brazil over two years, labelled each one by how big it eventually got, and trained a model to rank new fires by risk.
 
-I cluster all five days in one go, so a fire keeps the same ID while it grows. Then for each fire on each day I work out how many hotspots it had, its total FRP, its centre point and a rough area. The area is the convex hull of that day's dots in km² (the smallest shape with no inward bends that fits round them all). I also record how far the centre moved since the previous day and in which direction, which shows the way the fire is spreading.
+On 2024, a year the model never trained on, its riskiest 10% of new fires held 64% of the fires that went on to burn more than 10 km². Ranking by size on day one alone catches 58%.
 
-### Parameters
+## What it does
 
-`eps = 1.5 km`. Neighbouring VIIRS pixels are about 375 m apart, and up to about 800 m apart near the edge of the satellite's view. A gap of 1.5 km still links pixels along the same fire front if a few pixels between them are unburnt or under cloud. It is also short enough that two fires a few kilometres apart stay separate. On the map the clusters are compact patches, with no long chains running across the region.
+- **Tracks fires across a whole year.** It groups each day's hotspots into fires with DBSCAN, then joins fires from different days into one event if they are within 1.5 km and at most 2 days apart.
+- **Labels each fire from its own later history.** A fire is "large" if, over its whole life, its hotspots covered 10 km² or more of 375 m cells. No hand labelling.
+- **Predicts from day one only.** The model sees the fire's first-day size, power, number of satellite passes, share of night detections, brightness, latitude and month, plus that day's weather from NASA POWER.
+- **Scores this week's new fires** on a [live map](https://ibaadgeo.github.io/wildfire-tracker/risk_map.html), with the top 10% risk band in pink.
+- **Checks its own static-source filter** against NASA's labels for gas flares and industrial sites.
 
-`min_samples = 3`. One or two hot pixels on their own are often something small, such as a burning pile or a false detection. Three is the smallest group I count as a fire.
-
-Before clustering I drop low-confidence detections (`l` in the area API, `low` in the global files).
+The original five-day tracker is still here: [fires_map.html](https://ibaadgeo.github.io/wildfire-tracker/fires_map.html) shows every hotspot in northern Australia from the 15th to the 19th of December 2026, coloured by fire (see [The five-day tracker](#the-five-day-tracker)).
 
 ## Results
 
+<img src="results/pr_curves.png" width="560" alt="Precision against recall on the 2024 test year for three rankings. Gradient boosting (PR-AUC 0.45) sits above logistic regression (0.40) and the day-one size rule (0.37) along most of the curve. A dotted line at 3.1% marks random ranking.">
+
+All numbers are on 2024. The model was trained and tuned on 2023 only. Of the 134,798 fires that started in 2024, 4,185 (3.1%) grew past 10 km².
+
+| Ranking | Large fires in the top 10% | PR-AUC |
+|---|:---:|:---:|
+| Day-one size rule (most hotspots first) | 57.7% | 0.37 |
+| Logistic regression | 61.4% | 0.40 |
+| **Gradient boosting** | **63.9%** | **0.45** |
+
+"Large fires in the top 10%" is the alert-budget test: if a team could only watch 10% of new fires, what share of the fires that became large would they be watching? A random pick would get 10%. PR-AUC summarises the whole curve above; random scores 0.03.
+
+**By country** (each country's own top 10%):
+
+| Country | Fires | Large | Size rule | Gradient boosting |
+|---|---:|---:|:---:|:---:|
+| Australia | 35,804 | 1,392 | 63.8% | 70.7% |
+| Brazil | 75,379 | 1,866 | 54.4% | 53.2% |
+| Canada | 5,444 | 685 | 43.2% | 47.6% |
+| United States | 18,171 | 242 | 66.5% | 80.6% |
+
+Every country had more than 30 large fires, so all four are scored.
+
+### What it leans on
+
+<img src="results/importance.png" width="520" alt="Bar chart of permutation importance. Hull area on day one is by far the largest at 0.33, then absolute latitude 0.06, hotspot count 0.04, night share 0.03 and month 0.02. Weather values are all under 0.015.">
+
+The area a fire covers on its first day matters far more than anything else. Latitude and month come next: they stand in for climate and season, but they also partly tell the model where it is.
+
+Two extra runs test this:
+
+| Run | Large fires in the top 10% | PR-AUC |
+|---|:---:|:---:|
+| Full model | 63.9% | 0.449 |
+| Without latitude and month | 60.5% | 0.421 |
+| Without weather | 64.7% | 0.449 |
+
+Taking out latitude and month costs about 3 points, so the model gains something from knowing the region and season but does not depend on it. Taking out the weather changes nothing. I expected wind and dryness to help, and they don't, at least not as daily values averaged over a 0.5° cell (about 55 km). My guess is that a fire's first day already shows how it is responding to the conditions it is burning in.
+
+I also checked a second definition of "large", lasting 4 days or more, so the result does not hang on one threshold. Gradient boosting puts 41.5% of those fires in its top 10%, against 30.6% for the size rule. The order of the three methods stays the same.
+
+### Where it fails
+
+Of the 1,512 large fires the model missed (ranked outside its top 10%), 1,061 were in Brazil, and 943 started in August or September. That is the peak of the Amazon and Cerrado burning season, when tens of thousands of fires start each month and most are small agricultural burns. In Brazil the model does no better than the size rule. Land use (pasture clearing against forest) is probably what separates them, and the model has no land-use data.
+
+On the live map, most of the pink dots are in Australia. December is Australia's main fire season and the model learned that from latitude and month, so read the live risk scores as relative within the week.
+
+### The static-source check
+
+The tracker flags a cluster as a possible gas flare or industrial site if it appears every day in a 5-day window, never moves more than 1 km, and stays under 2 km². I ran that rule over all of 2024 in consecutive 5-day windows (3.84 million detections) and compared it per detection with NASA's own `type` label.
+
 | | |
 |---|---|
-| Detections downloaded | 10,717 |
-| After dropping low confidence | 10,058 |
-| Fires found | 309 |
-| Hotspots inside a fire | 9,747 |
-| Noise | 311 |
-| Possible static sources | 0 |
+| Detections NASA labels static | 101,644 |
+| Detections the rule flags | 36,656 |
+| Precision (flagged that are labelled static) | 0.50 |
+| Recall (labelled static that are flagged) | 0.18 |
 
-![Hotspot count per day for the five largest fires](top5_fires.png)
+The rule is weak. It misses big industrial sites such as the steelworks near Vitória, Brazil, the Chicago and Gary steel mills, and the Houston and Beaumont refineries, because they are larger than 2 km² or drop out on cloudy days. About 16,900 of its flags were detections NASA labels as vegetation fires. The training data does not use the rule: it drops every detection NASA does not label as a vegetation fire.
 
-The largest fire (ID 60, about 30 km southeast of Forsayth, Queensland) had 613 hotspots over four days. Its hull area grew from 7 km² on the 15th to 90 km² on the 18th, and its centre moved about 8 km west-southwest (bearings 233 to 283°). Fire 63 next to it had the highest total power, 3,656 MW summed over all its hotspots, and reached 146 km², the largest single-day hull in the run.
+## Method at a glance
 
-Most fires are short. 122 of the 309 appear on one day only, and only 8 burned on all five days.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/method-dark.svg">
+  <img src="docs/media/method.svg" width="820" alt="Method figure in six steps: a year of VIIRS hotspots, daily DBSCAN clusters, fire events joined across days, a day-one snapshot with weather, a label from the event's whole life, and ranking new fires. The day-one and label steps are highlighted in pink.">
+</picture>
 
-Every fire drops sharply on the 19th of December. This is the download, not the fires: the 19th had only 233 detections because the day was still in progress when the file was downloaded.
+<sub>Drawn by <a href="docs/method_figure.py"><code>docs/method_figure.py</code></a>.</sub>
 
-The convex hull overestimates the area of fires with ragged edges or two arms, and underestimates by up to one pixel width around the rim. Treat it as a rough size.
+1. **Data.** NASA FIRMS yearly country files of the VIIRS S-NPP 375 m standard product for 2023 and 2024. I keep only detections NASA labels `type 0` (vegetation fire) and drop low confidence.
+2. **Daily clusters.** DBSCAN on each day separately, with haversine distance, eps 1.5 km and at least 3 hotspots. The coordinates go in as radians and eps as 1.5 / 6,371.
+3. **Fire events.** Two clusters belong to one event if any of their hotspots are within 1.5 km and the clusters are at most 2 days apart. One missed day is common (cloud, or a gap between passes). A union-find over all these links gives events that can last weeks. I cluster day by day because clustering a whole year at once would join a fire to anything that burned on the same ground months later.
+4. **Day-one features.** Only hotspots from the event's first UTC day: count, total, max and mean fire radiative power (FRP), convex-hull area, number of overpasses, share at night, max I4 brightness, absolute latitude and month. Weather is from NASA POWER for the 0.5° cell the fire starts in: max temperature, mean humidity, max wind, rain that day and rain over the previous 30 days.
+5. **Label.** The number of distinct 375 m cells the event's hotspots fell in over its whole life, times the cell area (0.14 km²). I used cells, not a hull around them, so two neighbouring burns joined into one event don't get the unburnt ground between them counted. The threshold, 10 km², is the largest round number that marks 3 to 10% of 2023 fires as large (3.2%). It stays fixed for 2024.
+6. **Edges of the year.** Fires starting in the last 14 days of a year are dropped, since the file ends before their story does, and so are fires starting on the 1st or 2nd of January, which may have started in December.
+7. **Models.** The day-one size rule, logistic regression (log-scaled, class-balanced) and scikit-learn's HistGradientBoostingClassifier (class-balanced). I tuned the boosted model with cross-validation inside 2023, grouped by month, so fires from the same weeks never sit on both sides of a split.
 
-### Checking for fires that are not wildfires
+### What is observed and what is modelled
 
-Gas flares, steelworks and volcanoes show up as hotspots too. They sit in exactly the same place every day. The script flags a cluster as a possible static source if it appears on every day of the run, its centre never moves more than 1 km between days, its hull stays under 2 km² and its daily FRP doesn't vary much (coefficient of variation under 1).
+| Layer | Status | Source |
+|---|---|---|
+| Hotspot positions, times, FRP, `type` label | Observed (satellite) | NASA FIRMS |
+| Daily weather per 0.5° cell, 2023 and 2024 | Modelled reanalysis (MERRA-2 based) | NASA POWER |
+| Weather on the live map | Modelled (forecast model, recent days) | Open-Meteo |
+| Fire events and their footprint | **Derived** by this project | `events.py` |
+| Risk scores | **Estimated** by the model | `model.py`, `score_live.py` |
 
-In northern Australia nothing was flagged. The 8 fires that burned all five days all moved or spread. To check the flag works, I ran the same code on southern Iraq's oil fields (`--area 46,29.5,49,31.5`). It flagged 12 of 59 clusters, including several near 30.5° N, 47.3° E in the Rumaila field area. Those sites moved less than 0.35 km in five days.
+### Live map caveats
 
-One thing that run showed: FRP at a fixed flare varied by about 50% between days, because the satellite sees it from a different angle on each pass. My first version required variation under 0.5 and missed the three biggest flares at 0.52. Position turned out to be the reliable test, so the FRP limit is now loose.
+- **Sensor.** The model trained on S-NPP. The S-NPP near-real-time feed has been empty since at least the 13th of December 2026, so the live map uses NOAA-20. It carries the same VIIRS instrument but passes at different times, so hotspot and overpass counts can differ a little from what the model learned on.
+- **Region.** The boxes around the four countries also take in parts of Mexico and the countries next to Brazil.
+- **Unknown starts.** Fires already burning on the first day of the 7-day window are shown in grey and not scored, because their real first day is unknown.
+- **The last day.** Fires first seen on the latest day may have only part of that day's passes in the file.
 
-### Cross-check
+**For learning only. Not for emergency use.**
 
-I opened the FIRMS Fire Map at the same place and dates (143.86° E, 18.82° S, 15th to 19th of December). The two big detection patches and the small spots around them match fires 60 and 63 on my map.
+## The five-day tracker
 
-## Data notes
+The first part of this project tracks fires over five days in one region. It clusters all five days together so a fire keeps one ID, then records each fire's hotspots, total FRP, centre and hull area per day, and how far its centre moved.
 
-The project brief uses `VIIRS_SNPP_NRT` (Suomi NPP). For the week of this run that feed was empty: the area API and the public global files returned only a header row. NOAA-20 carries the same VIIRS instrument, so it is the default here (`--source` switches between NOAA-20, NOAA-21, S-NPP and MODIS).
+For northern Australia from the 15th to the 19th of December 2026 (NOAA-20, 10,058 detections after dropping low confidence) it found 309 fires and 311 noise points. The largest, about 30 km southeast of Forsayth, Queensland, had 613 hotspots over four days and grew from 7 km² to 90 km². I checked it against the FIRMS Fire Map at the same place and dates.
 
-California (the brief's example box) had only 617 usable detections in December. Northern Australia was in its late dry season burn with ten times as many.
+<img src="top5_fires.png" width="820" alt="Five small charts of hotspot count per day for the five largest fires in northern Australia, 15th to 19th of December 2026">
 
-## Run it
+The drop on the 19th is the download, not the fires: that day was still in progress.
+
+## About this project
+
+This is part of my wider learning in coding, data, machine learning and geoscience, and a step from my usual geoscience work into prediction. It is not a professional or commissioned study. It uses public, citable data only, and every number in this README comes from a run of the code in this repository (`results/metrics.json`, `results/static_check.json`, `results/live.json`).
+
+Next steps I would try: land cover and fuel type (to help in Brazil), terrain slope, and weather at the fire's own location from a finer grid.
+
+## Built with
+
+- **Python:** pandas, NumPy, SciPy, scikit-learn (DBSCAN, BallTree, HistGradientBoostingClassifier, logistic regression, permutation importance), matplotlib, folium.
+- **Data:** NASA FIRMS yearly country files and the 7-day global near-real-time files; NASA POWER daily point API; Open-Meteo forecast API.
+- **Hosting:** GitHub Pages.
+
+## Run it locally
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-export FIRMS_MAP_KEY="your-key"    # free from https://firms.modaps.eosdis.nasa.gov/api/map_key/
-python wildfires.py --area 129,-20,146,-10 --days 5
-python test_wildfires.py
+
+python test_events.py              # tracking checks
+python test_wildfires.py           # clustering checks
+python events.py                   # download 8 yearly files (about 760 MB) and build fire events
+python model.py                    # weather, training, 2024 test, charts -> results/
+python static_check.py             # static-source rule vs NASA labels
+python score_live.py               # score this week's new fires -> risk_map.html
+python wildfires.py --area 129,-20,146,-10 --days 5   # the five-day tracker
 ```
 
-The key is read only from the environment and never written to a file. With a key the script calls the FIRMS area API, and if the API rejects the day range it fetches one day at a time. Without a key it downloads the public 7-day global file and cuts out the box. The raw CSV is cached in `data/`; add `--refresh` to download again.
+No keys are needed for any of these. The five-day tracker can use a FIRMS MAP_KEY from the `FIRMS_MAP_KEY` environment variable; without one it uses the public 7-day file. The first weather run makes about 9,400 requests to NASA POWER and takes over an hour; everything is cached in `data/` (not in the repository).
 
-## Credits and data
+## References
 
-NASA FIRMS, Fire Information for Resource Management System: https://firms.modaps.eosdis.nasa.gov/. NRT VIIRS 375 m Active Fire product VJ114IMGTDL_NRT, distributed from NASA FIRMS, doi:10.5067/FIRMS/VIIRS/VJ114IMGT_NRT.002.
+<details>
+<summary><b>Data and papers</b></summary>
 
-Schroeder, W., Oliva, P., Giglio, L. and Csiszar, I. A. (2014). The new VIIRS 375 m active fire detection data product: algorithm description and initial assessment. *Remote Sensing of Environment*, 143, 85 to 96.
+- NASA FIRMS (2026) *Fire Information for Resource Management System*. Available at: https://firms.modaps.eosdis.nasa.gov/.
+- NASA FIRMS (2026) *VIIRS (S-NPP) I Band 375 m Active Fire locations, standard product, yearly country files 2023 and 2024*, downloaded from https://firms.modaps.eosdis.nasa.gov/country/.
+- NASA FIRMS (2026) *NRT VIIRS 375 m Active Fire product, NOAA-20* (VJ114IMGTDL_NRT). doi:10.5067/FIRMS/VIIRS/VJ114IMGT_NRT.002.
+- NASA POWER (2026) *Prediction Of Worldwide Energy Resources, daily point API, community AG*. NASA Langley Research Center. Available at: https://power.larc.nasa.gov/.
+- Open-Meteo (2026) *Weather forecast API*. CC BY 4.0. Available at: https://open-meteo.com/.
+- Schroeder, W., Oliva, P., Giglio, L. and Csiszar, I. A. (2014) 'The new VIIRS 375 m active fire detection data product: algorithm description and initial assessment', *Remote Sensing of Environment*, 143, pp. 85–96. doi:10.1016/j.rse.2013.12.008.
+- Ester, M., Kriegel, H.-P., Sander, J. and Xu, X. (1996) 'A density-based algorithm for discovering clusters in large spatial databases with noise', *Proceedings of KDD-96*, pp. 226–231.
+- Pedregosa, F. et al. (2011) 'Scikit-learn: machine learning in Python', *Journal of Machine Learning Research*, 12, pp. 2825–2830.
+- OpenStreetMap contributors (2026) *Map tiles*. ODbL 1.0.
 
-Map tiles © OpenStreetMap contributors.
+Data accessed on the 20th of December 2026.
 
-For learning only. This is not an emergency alert tool.
+</details>
+
+## Licence
+
+© 2026 Ibaad Sidik. The code and project text are my work; the data belong to their sources.
+
+Code: [MIT](LICENSE). Data keep their sources' terms. FIRMS, NASA POWER and Open-Meteo data are free to use with credit.

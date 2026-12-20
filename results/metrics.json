@@ -1,0 +1,135 @@
+{
+  "threshold_km2": 10,
+  "events_2023": 149515,
+  "events_2024": 134798,
+  "weather_missing_share": 0.0,
+  "large": {
+    "Day-one size rule": {
+      "pr_auc": 0.374,
+      "recall_at_10pct": 0.577,
+      "base_rate": 0.031,
+      "positives": 4185,
+      "n": 134798
+    },
+    "Logistic regression": {
+      "pr_auc": 0.401,
+      "recall_at_10pct": 0.614,
+      "base_rate": 0.031,
+      "positives": 4185,
+      "n": 134798
+    },
+    "Gradient boosting": {
+      "pr_auc": 0.449,
+      "recall_at_10pct": 0.639,
+      "base_rate": 0.031,
+      "positives": 4185,
+      "n": 134798
+    }
+  },
+  "importance": {
+    "Hull area": 0.3266,
+    "Latitude (absolute)": 0.0642,
+    "Hotspot count": 0.0383,
+    "Night share": 0.0323,
+    "Month": 0.0249,
+    "Max wind": 0.0125,
+    "Total FRP": 0.0076,
+    "Mean FRP": 0.0046,
+    "Rain, previous 30 days": 0.004,
+    "Max temperature": 0.0038,
+    "Max FRP": 0.0022,
+    "Max brightness (I4)": 0.002,
+    "Rain that day": 0.002,
+    "Overpasses": 0.0001,
+    "Relative humidity": -0.0001
+  },
+  "large_no_lat_month": {
+    "Day-one size rule": {
+      "pr_auc": 0.374,
+      "recall_at_10pct": 0.577,
+      "base_rate": 0.031,
+      "positives": 4185,
+      "n": 134798
+    },
+    "Logistic regression": {
+      "pr_auc": 0.394,
+      "recall_at_10pct": 0.596,
+      "base_rate": 0.031,
+      "positives": 4185,
+      "n": 134798
+    },
+    "Gradient boosting": {
+      "pr_auc": 0.421,
+      "recall_at_10pct": 0.605,
+      "base_rate": 0.031,
+      "positives": 4185,
+      "n": 134798
+    }
+  },
+  "large_no_weather": {
+    "Day-one size rule": {
+      "pr_auc": 0.374,
+      "recall_at_10pct": 0.577,
+      "base_rate": 0.031,
+      "positives": 4185,
+      "n": 134798
+    },
+    "Logistic regression": {
+      "pr_auc": 0.402,
+      "recall_at_10pct": 0.603,
+      "base_rate": 0.031,
+      "positives": 4185,
+      "n": 134798
+    },
+    "Gradient boosting": {
+      "pr_auc": 0.449,
+      "recall_at_10pct": 0.647,
+      "base_rate": 0.031,
+      "positives": 4185,
+      "n": 134798
+    }
+  },
+  "long": {
+    "Day-one size rule": {
+      "pr_auc": 0.158,
+      "recall_at_10pct": 0.306,
+      "base_rate": 0.062,
+      "positives": 8337,
+      "n": 134798
+    },
+    "Logistic regression": {
+      "pr_auc": 0.194,
+      "recall_at_10pct": 0.34,
+      "base_rate": 0.062,
+      "positives": 8337,
+      "n": 134798
+    },
+    "Gradient boosting": {
+      "pr_auc": 0.255,
+      "recall_at_10pct": 0.415,
+      "base_rate": 0.062,
+      "positives": 8337,
+      "n": 134798
+    }
+  },
+  "missed_by_country": {
+    "Brazil": 1061,
+    "Australia": 309,
+    "United_States": 90,
+    "Canada": 52
+  },
+  "missed_by_month": {
+    "1": 18,
+    "2": 27,
+    "3": 42,
+    "4": 33,
+    "5": 47,
+    "6": 68,
+    "7": 126,
+    "8": 536,
+    "9": 407,
+    "10": 122,
+    "11": 75,
+    "12": 11
+  }
+}

@@ -1,0 +1,5 @@
+country,events,large_fires,Day-one size rule: recall at 10%,Day-one size rule: PR-AUC,Logistic regression: recall at 10%,Logistic regression: PR-AUC,Gradient boosting: recall at 10%,Gradient boosting: PR-AUC
+Australia,35804,1392,0.638,0.515,0.679,0.529,0.707,0.583
+Brazil,75379,1866,0.544,0.27,0.535,0.265,0.532,0.29
+Canada,5444,685,0.432,0.505,0.464,0.566,0.476,0.606
+United States,18171,242,0.665,0.342,0.76,0.384,0.806,0.444

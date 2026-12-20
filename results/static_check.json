@@ -1,0 +1,23 @@
+{
+  "detections": 3837820,
+  "flagged": 36656,
+  "labelled_static": 101644,
+  "precision": 0.501,
+  "recall": 0.181,
+  "flagged_but_offshore_type3": 1435,
+  "flagged_but_vegetation_type0": 16864,
+  "top_missed_places": {
+    "Brazil near -20, -40": 3575,
+    "Brazil near -23, -44": 2243,
+    "United_States near 42, -87": 2002,
+    "United_States near 30, -94": 1969,
+    "United_States near 30, -95": 1874
+  },
+  "top_false_alarm_places": {
+    "United_States near 42, -87": 648,
+    "United_States near 32, -102": 492,
+    "Canada near 43, -80": 445,
+    "Brazil near -12, -55": 239,
+    "Brazil near -3, -54": 223
+  }
+}
