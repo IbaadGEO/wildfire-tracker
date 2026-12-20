@@ -1,9 +1,12 @@
-"""Animated figures for the README, written to docs/media/*.webp. Run from the repository root after model.py."""
+"""Animated figures for the README, written to docs/media/*.gif (GitHub gives GIFs a play/pause button). Run from the repository root after model.py."""
 import io
 import sys
 from pathlib import Path
 
 import joblib
+from sklearn.metrics import average_precision_score, precision_recall_curve
+import matplotlib
+matplotlib.use("Agg")  # no window; the Tk backend crashed on exit
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -11,7 +14,7 @@ from PIL import Image
 
 sys.path.insert(0, ".")
 from events import clean, footprint_km2, load_year, track  # noqa: E402
-from model import GREY, recall_at_budget  # noqa: E402
+from model import GREY, X_COLS, events_with_weather, logistic, recall_at_budget  # noqa: E402
 from wildfires import INK, PINK, style  # noqa: E402
 
 OUT = Path("docs/media")
@@ -30,7 +33,7 @@ def frame(fig):
 
 def save(frames, name, ms, hold=6):
     frames = frames + [frames[-1]] * hold  # pause on the last frame before looping
-    frames[0].save(OUT / name, save_all=True, append_images=frames[1:], duration=ms, loop=0, quality=80, method=6)
+    frames[0].save(OUT / name, save_all=True, append_images=frames[1:], duration=ms, loop=0, optimize=True)
     print("wrote", OUT / name, len(frames), "frames")
 
 
@@ -66,7 +69,44 @@ def budget_sweep(t):
         fig.tight_layout()
         frames.append(frame(fig))
         plt.close(fig)
-    save(frames, "budget.webp", 160, hold=12)
+    save(frames, "budget.gif", 160, hold=12)
+
+
+def pr_sweep(t):
+    """Precision-recall curves drawn left to right, with each ranking's precision at the current recall."""
+    train = events_with_weather(2023)
+    _, thr = scored_2024()
+    train["large"] = train.footprint_km2 >= thr
+    lr = logistic(X_COLS).fit(train[X_COLS], train.large)
+    preds = {"Day-one size rule": (t.n_hot, GREY, 1.6), "Logistic regression": (lr.predict_proba(t[X_COLS])[:, 1], INK, 1.6),
+             "Gradient boosting": (t.risk, PINK, 2.4)}
+    curves = {k: precision_recall_curve(t.large, p)[:2] for k, (p, _, _) in preds.items()}
+    frames = []
+    for r in np.linspace(0.05, 1, 20):
+        fig, ax = plt.subplots(figsize=(6.5, 5))
+        ax.axhline(t.large.mean(), color=GREY, ls=":", lw=1)
+        ax.text(0.01, t.large.mean() + 0.01, f"random ranking ({t.large.mean():.1%} of fires are large)", color=GREY,
+                fontsize=8, va="bottom")
+        lines = []
+        for k, (p, c, w) in preds.items():
+            prec, rec = curves[k]
+            keep = rec <= r
+            ax.plot(rec[keep], prec[keep], color=c, lw=w, label=f"{k} (PR-AUC {average_precision_score(t.large, p):.2f})")
+            at = prec[keep][np.argmax(rec[keep])] if keep.any() else np.nan  # precision at the current recall
+            ax.scatter([r], [at], color=c, s=28, zorder=3)
+            lines.append(f"{k.lower().replace('day-one ', '')}: {at:.0%}")
+        ax.axvline(r, color=INK, lw=0.6, alpha=0.3)
+        ax.set(xlim=(0, 1), ylim=(0, 1))
+        ax.set_xlabel("Recall (share of large fires caught)", color=INK)
+        ax.set_ylabel("Precision (share of alerts that were large)", color=INK)
+        ax.set_title(f"Catching {r:.0%} of large 2024 fires", color=INK, fontweight="bold", loc="left")
+        ax.text(0.98, 0.62, "precision here\n" + "\n".join(lines), color=INK, fontsize=9, ha="right", va="top")
+        ax.legend(frameon=False, labelcolor=INK, fontsize=9)
+        style(ax)
+        fig.tight_layout()
+        frames.append(frame(fig))
+        plt.close(fig)
+    save(frames, "pr_curves.gif", 350, hold=8)
 
 
 def fire_points(row):
@@ -122,7 +162,7 @@ def two_fires(t):
         fig.tight_layout()
         frames.append(frame(fig))
         plt.close(fig)
-    save(frames, "two_fires.webp", 700, hold=4)
+    save(frames, "two_fires.gif", 700, hold=4)
 
 
 def season(t):
@@ -148,13 +188,14 @@ def season(t):
         fig.tight_layout()
         frames.append(frame(fig))
         plt.close(fig)
-    save(frames, "season.webp", 900, hold=2)
+    save(frames, "season.gif", 900, hold=2)
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     t, _ = scored_2024()
     budget_sweep(t)
+    pr_sweep(t)
     season(t)
     two_fires(t)
 

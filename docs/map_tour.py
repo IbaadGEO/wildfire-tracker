@@ -9,7 +9,7 @@ from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
-OUT = Path("docs/media/map_tour.webp")
+OUT = Path("docs/media/map_tour.gif")
 W, H, MS = 960, 540, 90  # frame size and duration
 
 JS = """
@@ -96,7 +96,11 @@ def main():
         browser.close()
 
     assert len(frames) > 100, len(frames)
-    frames[0].save(OUT, save_all=True, append_images=frames[1:], duration=MS, loop=0, quality=80, method=4)
+    # one shared palette keeps the GIF small and stops colours flickering between frames
+    small = [f.resize((800, 450), Image.LANCZOS) for f in frames]
+    pal = small[len(small) // 2].quantize(colors=128, method=Image.Quantize.MEDIANCUT)
+    gif = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in small]
+    gif[0].save(OUT, save_all=True, append_images=gif[1:], duration=MS, loop=0, optimize=True)
     print(OUT, len(frames), "frames", OUT.stat().st_size // 1024, "KB")
 
 
