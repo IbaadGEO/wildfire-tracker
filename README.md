@@ -48,7 +48,7 @@ Before clustering I drop low-confidence detections (`l` in the area API, `low` i
 
 The largest fire (ID 60, about 30 km southeast of Forsayth, Queensland) had 613 hotspots over four days. Its hull area grew from 7 km² on the 15th to 90 km² on the 18th, and its centre moved about 8 km west-southwest (bearings 233 to 283°). Fire 63 next to it had the highest total power, 3,656 MW summed over all its hotspots, and reached 146 km², the largest single-day hull in the run.
 
-Most fires are short. 122 of the 309 appear on one day only, and just 8 burned on all five days.
+Most fires are short. 122 of the 309 appear on one day only, and only 8 burned on all five days.
 
 Every fire drops sharply on the 19th of December. This is the download, not the fires: the 19th had only 233 detections because the day was still in progress when the file was downloaded.
 
