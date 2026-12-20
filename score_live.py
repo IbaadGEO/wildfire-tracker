@@ -59,7 +59,7 @@ def weather(events):
     return pd.concat([events, pd.DataFrame(rows, index=events.index)], axis=1)
 
 
-def risk_map(scored, old, source, cut, path):
+def risk_map(scored, old, source, cut, path, window):
     m = folium.Map(location=[5, -8], zoom_start=2)
     for e in old.itertuples():
         folium.CircleMarker([e.lat, e.lon], radius=2, color="#bbbbbb", weight=0, fill=True, fill_opacity=0.6,
@@ -74,10 +74,10 @@ def risk_map(scored, old, source, cut, path):
                                f"Day-one FRP: {e.frp_sum:,.0f} MW<br>Model score: {e.risk:.2f}", max_width=240),
         ).add_to(m)
     note = (f"<div style='position:fixed;bottom:12px;left:12px;z-index:999;background:white;padding:8px 10px;"
-            f"font:12px sans-serif;color:{INK};border-radius:4px'><b>New fires this week, by predicted risk</b><br>"
+            f"font:12px sans-serif;color:{INK};border-radius:4px'><b>New fires, {window}, by predicted risk</b><br>"
             f"<span style='color:{PINK}'>&#9679;</span> top 10% risk band &nbsp; "
             f"<span style='color:{INK}'>&#9679;</span> lower &nbsp; <span style='color:#bbb'>&#9679;</span> not scored"
-            f"<br>Sensor: {source.replace('_', ' ')}. Learning project, not for emergency use.</div>")
+            f"<br>Sensor: {source.replace('_', ' ')}. Updated daily.</div>")
     m.get_root().html.add_child(folium.Element(note))
     m.save(path)
 
@@ -96,7 +96,8 @@ def main():
     old = table[~table.index.isin(scored.index)]
     scored = weather(scored)
     scored["risk"] = bundle["model"].predict_proba(scored[bundle["columns"]])[:, 1]
-    risk_map(scored, old, source, bundle["alert_cut"], "risk_map.html")
+    window = f"{pd.Timestamp(start):%d %b} to {pd.Timestamp(df.acq_date.max()):%d %b %Y}"
+    risk_map(scored, old, source, bundle["alert_cut"], "risk_map.html", window)
     summary = {"made": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "sensor": source,
                "window": f"{start} to {df.acq_date.max()}", "detections": len(df), "events": len(table),
                "scored": len(scored), "top_band": int((scored.risk >= bundle["alert_cut"]).sum())}
