@@ -147,6 +147,7 @@ pip install -r requirements.txt
 
 python test_events.py              # tracking checks
 python test_wildfires.py           # clustering checks
+python test_live.py                # download retry checks
 python events.py                   # download 8 yearly files (about 760 MB) and build fire events
 python model.py                    # weather, training, 2024 test, charts -> results/
 python static_check.py             # static-source rule vs NASA labels

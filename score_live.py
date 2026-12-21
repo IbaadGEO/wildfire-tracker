@@ -21,11 +21,28 @@ METEO = ("https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&
          "&wind_speed_unit=ms&timezone=GMT")
 
 
+def get(url, timeout=120, waits=(0, 30, 60, 120)):
+    """Fetch a URL, retrying timeouts, dropped connections, rate limits (429) and server errors."""
+    for i, wait in enumerate(waits, 1):
+        time.sleep(wait)
+        try:
+            r = requests.get(url, timeout=timeout)
+            if r.status_code == 429 or r.status_code >= 500:
+                r.raise_for_status()
+            break
+        except requests.RequestException as err:
+            print(f"Attempt {i} of {len(waits)} failed: {type(err).__name__}", flush=True)
+            if i == len(waits):
+                raise
+    r.raise_for_status()
+    return r
+
+
 def week():
     """S-NPP to match training; fall back to NOAA-20 (same VIIRS sensor, other overpass times) if empty."""
     for source in ("VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT"):
         url = "https://firms.modaps.eosdis.nasa.gov/data/active_fire/" + PUBLIC[source]
-        df = read_csv_text(requests.get(url, timeout=300).text)
+        df = read_csv_text(get(url).text)
         if len(df):
             return source, df
         print(f"{source} file is empty, trying the next sensor")
@@ -38,13 +55,7 @@ def weather(events):
     for i in range(0, len(cells), 20):
         chunk = cells.iloc[i:i + 20]
         url = METEO.format(lat=",".join(map(str, chunk.clat)), lon=",".join(map(str, chunk.clon)))
-        for wait in (0, 30, 60, 120):  # Open-Meteo's free tier limits calls per minute
-            time.sleep(wait)
-            r = requests.get(url, timeout=120)
-            if r.status_code != 429:
-                break
-        r.raise_for_status()
-        data = r.json()
+        data = get(url).json()
         for (la, lo), d in zip(chunk.itertuples(index=False), data if isinstance(data, list) else [data]):
             t = pd.DataFrame(d["daily"]).set_index("time")
             t.index = pd.to_datetime(t.index)
