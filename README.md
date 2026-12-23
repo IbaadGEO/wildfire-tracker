@@ -69,7 +69,17 @@ These are shares of each country's own large fires caught in its own top 10%. In
 
 Brazil had 1,448 large fires in August and September alone, more than any other country here had all year. [See 2024 day by day](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#calendar) or [month by month on a map](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#season).
 
-The grey bands are a problem I noticed while drawing this chart. On 19 days in five stretches, NASA's S-NPP files have no detections in any of the four countries. Fires already burning look new once detections return, which is probably why Canada jumps to 88 large fires on the 16th of July. I haven't measured how much this changes the scores.
+The grey bands are a problem I noticed while drawing this chart. On 19 days in five stretches, NASA's S-NPP files have no detections in any of the four countries. Fires that start during a gap, or burn through it, all look new on the day detections return. That's how Canada gets 88 large fires on the 16th of July. When I tracked fires across the gap as if those days didn't exist, 51 were left, so 37 of them were older fires counted again.
+
+The scores barely move. I ran the saved model on two corrected versions of 2024:
+
+| 2024 test | Large fires in the top 10% | PR-AUC |
+|---|:---:|:---:|
+| As scored above | 63.9% | 0.449 |
+| Fires tracked across the gaps | 63.6% | 0.442 |
+| Leaving out fires next to a gap | 63.7% | 0.424 |
+
+PR-AUC drops most in the last row partly because fires next to a gap grew large more often, so fewer large ones are left to find. The size rule falls too, and stays behind the model in both. The 2023 training files have no gap like this.
 
 I'd also try adding land cover. Two fires can look alike on day one, but a burn on pasture might border a forest. Research on fires escaping managed pastures in the Brazilian Amazon gave me the idea (Cano-Crespo et al., 2015).
 
@@ -131,6 +141,7 @@ python test_live.py                # download retry checks
 python events.py                   # download 8 yearly files (about 760 MB) and build fire events
 python model.py                    # weather, training, 2024 test, charts -> results/
 python static_check.py             # static-source rule vs NASA labels
+python gap_check.py                # 2024 scores with the satellite gaps corrected (a few minutes)
 python score_live.py               # score the last week's new fires -> risk_map.html
 python docs/calendar_data.py       # daily counts for the 2024 calendar -> docs/days_2024.json
 python docs/animations.py          # animated figures -> docs/media/*.gif
@@ -141,7 +152,7 @@ python wildfires.py --area 129,-20,146,-10 --days 5   # the five-day tracker
 
 You can run everything without an API key. The five-day tracker also accepts `FIRMS_MAP_KEY`. The first weather download makes around 9,400 requests to NASA POWER and takes over an hour. Later runs use the cache in `data/`.
 
-The results are in [metrics.json](results/metrics.json), [static_check.json](results/static_check.json) and [live.json](results/live.json). I used [method_figure.py](docs/method_figure.py) to draw the tracking diagram.
+The results are in [metrics.json](results/metrics.json), [static_check.json](results/static_check.json), [gap_check.json](results/gap_check.json) and [live.json](results/live.json). I used [method_figure.py](docs/method_figure.py) to draw the tracking diagram.
 
 ## References
 

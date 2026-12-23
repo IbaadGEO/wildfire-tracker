@@ -1,0 +1,96 @@
+{
+  "empty_days": [
+    "2024-05-30",
+    "2024-05-31",
+    "2024-06-01",
+    "2024-06-02",
+    "2024-06-03",
+    "2024-07-10",
+    "2024-07-11",
+    "2024-07-12",
+    "2024-07-13",
+    "2024-07-14",
+    "2024-07-15",
+    "2024-07-25",
+    "2024-07-26",
+    "2024-07-27",
+    "2024-07-28",
+    "2024-09-26",
+    "2024-11-03",
+    "2024-11-04",
+    "2024-11-05"
+  ],
+  "first_seen_just_after": {
+    "fires": 4677,
+    "large": 457
+  },
+  "last_seen_just_before": {
+    "fires": 6590,
+    "large": 477
+  },
+  "as_published": {
+    "size_rule": {
+      "pr_auc": 0.374,
+      "recall_at_10pct": 0.577,
+      "base_rate": 0.031,
+      "positives": 4185,
+      "n": 134798
+    },
+    "gradient_boosting": {
+      "pr_auc": 0.449,
+      "recall_at_10pct": 0.639,
+      "base_rate": 0.031,
+      "positives": 4185,
+      "n": 134798
+    }
+  },
+  "without_first_seen_after": {
+    "size_rule": {
+      "pr_auc": 0.358,
+      "recall_at_10pct": 0.569,
+      "base_rate": 0.029,
+      "positives": 3728,
+      "n": 130121
+    },
+    "gradient_boosting": {
+      "pr_auc": 0.427,
+      "recall_at_10pct": 0.635,
+      "base_rate": 0.029,
+      "positives": 3728,
+      "n": 130121
+    }
+  },
+  "without_either": {
+    "size_rule": {
+      "pr_auc": 0.356,
+      "recall_at_10pct": 0.568,
+      "base_rate": 0.027,
+      "positives": 3362,
+      "n": 123672
+    },
+    "gradient_boosting": {
+      "pr_auc": 0.424,
+      "recall_at_10pct": 0.637,
+      "base_rate": 0.027,
+      "positives": 3362,
+      "n": 123672
+    }
+  },
+  "gaps_closed": {
+    "size_rule": {
+      "pr_auc": 0.368,
+      "recall_at_10pct": 0.571,
+      "base_rate": 0.031,
+      "positives": 4142,
+      "n": 134303
+    },
+    "gradient_boosting": {
+      "pr_auc": 0.442,
+      "recall_at_10pct": 0.636,
+      "base_rate": 0.031,
+      "positives": 4142,
+      "n": 134303
+    }
+  },
+  "gaps_closed_without_weather": 9
+}

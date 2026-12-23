@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 
 from events import CELL_KM, event_table, footprint_km2, n_passes, new_events, track
+from gap_check import close_gaps, empty_days, near_gap
 
 
 def blob(lat, lon, day, n=4):
@@ -43,7 +44,20 @@ def test_edges_and_live():
     assert len(new_events(t, "2023-05-30")) == 1
 
 
+def test_satellite_gap():
+    days = [set(pd.to_datetime(["2023-06-01", "2023-06-06"])), set(pd.to_datetime(["2023-06-02"]))]
+    gaps = empty_days(days, 2023)
+    gaps = gaps[(gaps > "2023-06-01") & (gaps < "2023-06-07")]
+    assert [d.day for d in gaps] == [3, 4, 5], "a day counts as empty only if every country is empty"
+    shifted = close_gaps(pd.Series(pd.to_datetime(["2023-06-02", "2023-06-06", "2023-06-07"])), gaps)
+    assert shifted.dt.day.tolist() == [2, 3, 4], "the days either side of a gap become neighbours"
+    t = pd.DataFrame({"day1": pd.to_datetime(["2023-06-01", "2023-06-07", "2023-06-08"]),
+                      "last_day": pd.to_datetime(["2023-06-02", "2023-06-07", "2023-06-08"])})
+    late, cut = near_gap(t, gaps)
+    assert late.tolist() == [False, True, False] and cut.tolist() == [True, False, False]
+
+
 if __name__ == "__main__":
-    for f in [test_link_gap, test_empty_day, test_footprint, test_passes, test_edges_and_live]:
+    for f in [test_link_gap, test_empty_day, test_footprint, test_passes, test_edges_and_live, test_satellite_gap]:
         f()
     print("all checks passed")
