@@ -54,11 +54,11 @@ def budget_sweep(t):
     for i in range(len(budgets)):
         fig, ax = plt.subplots(figsize=(7, 4.4))
         ax.plot(budgets, budgets, color=GREY, ls=":", lw=1)
-        ax.text(29, 25, "random pick", color=GREY, fontsize=8, ha="right")
+        ax.text(30.5, 34, "random pick", color=GREY, fontsize=8, ha="right")
         ax.plot(budgets[:i + 1], size[:i + 1], color=GREY, lw=2, label="Day-one size rule")
         ax.plot(budgets[:i + 1], model[:i + 1], color=PINK, lw=2.6, label="Gradient boosting")
         ax.scatter([budgets[i]] * 2, [size[i], model[i]], color=[GREY, PINK], zorder=3, s=30)
-        ax.axvline(10, color=INK, lw=0.6, alpha=0.3)
+        ax.axvline(10, ymax=0.88, color=INK, lw=0.6, alpha=0.3)
         ax.set(xlim=(0, 31), ylim=(0, 100))
         ax.set_xlabel("Alert budget: share of new fires watched (%)", color=INK)
         ax.set_ylabel("Large fires caught (%)", color=INK)
