@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import requests
+from matplotlib.colors import LinearSegmentedColormap, to_hex
 from scipy.spatial import ConvexHull, QhullError
 from sklearn.cluster import DBSCAN
 
@@ -112,21 +113,31 @@ def flag_static(summary, n_days):
 
 
 def make_map(df, totals, path):
-    m = folium.Map(location=[df.latitude.mean(), df.longitude.mean()], zoom_start=6)
+    m = folium.Map()
+    m.fit_bounds([[df.latitude.min(), df.longitude.min()], [df.latitude.max(), df.longitude.max()]])
     noise = df[df.fire_id == -1]
     for r in noise.itertuples():
         folium.CircleMarker([r.latitude, r.longitude], radius=2, color="#bbbbbb", fill=True, weight=0,
                             fill_opacity=0.7).add_to(m)
-    palette = plt.get_cmap("tab20").colors
+    days = sorted(df.acq_date.unique())  # colour means one thing: the day a hotspot was seen, pale to dark
+    ramp = LinearSegmentedColormap.from_list("days", ["#F9B4CB", PINK, INK])
+    colours = {d: to_hex(ramp(i / max(len(days) - 1, 1))) for i, d in enumerate(days)}
     for fid, g in df[df.fire_id >= 0].groupby("fire_id"):
-        colour = "#%02x%02x%02x" % tuple(int(c * 255) for c in palette[fid % 20])
         t = totals.loc[fid]
         popup = (f"<b>Fire {fid}</b>{' (possible static source)' if t.static else ''}<br>"
                  f"Days active: {t.days} ({t.first} to {t.last})<br>Hotspots: {t.hotspots}<br>"
                  f"Total FRP: {t.frp:,.0f} MW")
-        for r in g.itertuples():
-            folium.CircleMarker([r.latitude, r.longitude], radius=3, color=colour, fill=True, weight=0,
+        for r in g.sort_values("acq_date").itertuples():
+            folium.CircleMarker([r.latitude, r.longitude], radius=3, color=colours[r.acq_date], fill=True, weight=0,
                                 fill_opacity=0.85, popup=folium.Popup(popup, max_width=260)).add_to(m)
+    swatch = "<span style='display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;background:{}'></span>{}<br>"
+    keys = "".join(swatch.format(colours[d], f"{pd.Timestamp(d):%d %b}".lstrip("0")) for d in days)
+    m.get_root().html.add_child(folium.Element(
+        f"<div style='position:fixed;bottom:24px;left:12px;z-index:999;background:white;padding:12px 16px;"
+        f"font:14px/1.7 system-ui,sans-serif;color:{INK};border-radius:6px'><b>Fires in northern Australia</b><br>"
+        f"Colour shows the day a hotspot was seen<br>{keys}{swatch.format('#bbbbbb', 'Not grouped into a fire')}"
+        f"Select a fire for its totals</div>"))
+    m.get_root().header.add_child(folium.Element("<title>Five days of fires in northern Australia</title>"))
     m.save(path)
 
 

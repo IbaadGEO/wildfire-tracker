@@ -71,7 +71,13 @@ def weather(events):
 
 
 def risk_map(scored, old, source, cut, path, window):
-    m = folium.Map(location=[5, -8], zoom_start=2)
+    # one copy of the world, opened on the study boxes instead of the whole globe
+    m = folium.Map(tiles=None, zoom_snap=0.25, min_zoom=1.5)
+    folium.TileLayer("OpenStreetMap", no_wrap=True, min_zoom=1).add_to(m)
+    w, s, e_, n = zip(*BOXES.values())
+    m.fit_bounds([[max(min(s), -45), max(min(w), -140)], [min(max(n), 62), max(e_)]])
+    m.get_root().header.add_child(folium.Element(
+        "<title>New fires by predicted risk</title><style>.leaflet-container{background:#aad3df}</style>"))
     for e in old.itertuples():
         folium.CircleMarker([e.lat, e.lon], radius=2, color="#bbbbbb", weight=0, fill=True, fill_opacity=0.6,
                             tooltip="Already burning when the week began (not scored)").add_to(m)
@@ -84,11 +90,12 @@ def risk_map(scored, old, source, cut, path, window):
                                f"First seen {e.day1:%d %b}<br>Day-one hotspots: {e.n_hot}<br>"
                                f"Day-one FRP: {e.frp_sum:,.0f} MW<br>Model score: {e.risk:.2f}", max_width=240),
         ).add_to(m)
-    note = (f"<div style='position:fixed;bottom:12px;left:12px;z-index:999;background:white;padding:8px 10px;"
-            f"font:12px sans-serif;color:{INK};border-radius:4px'><b>New fires, {window}, by predicted risk</b><br>"
-            f"<span style='color:{PINK}'>&#9679;</span> top 10% risk band &nbsp; "
-            f"<span style='color:{INK}'>&#9679;</span> lower &nbsp; <span style='color:#bbb'>&#9679;</span> not scored"
-            f"<br>Sensor: {source.replace('_', ' ')}. Updated daily.</div>")
+    dot = "<span style='display:inline-block;width:{0}px;height:{0}px;border-radius:50%;background:{1};margin:0 8px 0 {2}px'></span>{3}<br>"
+    note = (f"<div style='position:fixed;bottom:24px;left:12px;z-index:999;background:white;padding:12px 16px;"
+            f"font:14px/1.7 system-ui,sans-serif;color:{INK};border-radius:6px'><b>New fires, {window}</b><br>"
+            + dot.format(14, PINK, 0, "Top 10% predicted risk") + dot.format(8, INK, 3, "Lower risk")
+            + dot.format(6, "#bbb", 4, "Already burning, not scored")
+            + f"Sensor: {source.replace('_', ' ')}. Updated daily.</div>")
     m.get_root().html.add_child(folium.Element(note))
     m.save(path)
 

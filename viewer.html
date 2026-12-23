@@ -27,6 +27,19 @@
   input[type=range] { flex: 1; min-width: 140px; accent-color: var(--pink); }
   .count { font-variant-numeric: tabular-nums; color: var(--grey); font-size: .85rem; min-width: 64px; text-align: right; }
   .note { color: var(--grey); font-size: .85rem; margin-top: 8px; }
+  .places { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .places button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .cal { overflow-x: auto; }
+  .cal svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .cal text { font-size: 11px; fill: var(--grey); }
+  .cal rect { transform-box: fill-box; transform-origin: center; }
+  .cal rect.on { stroke: var(--ink); stroke-width: 1.5; }
+  .cal.in rect { animation: pop .35s cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(var(--w) * 16ms); }
+  @keyframes pop { from { opacity: 0; transform: scale(.2); } }
+  @media (prefers-reduced-motion: reduce) { .cal.in rect { animation: none; } }
+  .under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 12px; font-size: .95rem; }
+  .scale { display: flex; align-items: center; gap: 4px; color: var(--grey); }
+  .scale i { width: 14px; height: 14px; border-radius: 3px; }
 </style>
 </head>
 <body>
@@ -39,7 +52,14 @@
 
   <section id="map_tour" data-src="docs/media/map_tour.gif">
     <h2>The live map</h2>
-    <p>Zooming into northern Queensland and opening the top-scored fire, 13th to 19th of December 2026.</p>
+    <p>Zooming into eastern Bolivia and opening the top-scored fire, 16th to 23rd of December 2026.</p>
+  </section>
+  <section id="calendar">
+    <h2>2024 day by day</h2>
+    <p id="calnote"></p>
+    <div class="places" role="group" aria-label="Country"></div>
+    <div class="cal"></div>
+    <div class="under"><span id="calread" aria-live="polite"></span><span class="scale"></span></div>
   </section>
   <section id="budget" data-src="docs/media/budget.gif">
     <h2>Alert budget</h2>
@@ -135,6 +155,49 @@ async function setup(sec) {
   if (!still) start();
   if (location.hash === `#${sec.id}`) sec.scrollIntoView();  // the page grew while frames decoded
 }
+
+// One square per day of 2024: darker means more of that day's new fires went on to grow large.
+async function calendar() {
+  const data = await (await fetch("docs/days_2024.json")).json();
+  const SHADES = ["#f1ecee", "#f9cbd9", "#f08fb0", "#E8447A", "#a32a5b", "#3A1C2B"], S = 15, LEFT = 34, TOP = 18;
+  const box = document.querySelector(".cal"), read = document.getElementById("calread"), places = document.querySelector(".places");
+  const dayOf = i => new Date(Date.UTC(2024, 0, 1 + i));
+  const ordinal = n => n + (n > 10 && n < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+  const month = (d, style) => d.toLocaleDateString("en-GB", { month: style, timeZone: "UTC" });
+  document.getElementById("calnote").textContent = `Each square is a day. Darker squares had more new fires that later grew past ${data.threshold_km2} km².`;
+  let picked, rects;
+  const say = i => {
+    const { fires, large } = data.places[picked], d = dayOf(i);
+    rects.forEach((r, k) => r.classList.toggle("on", k === i));
+    read.textContent = `${ordinal(d.getUTCDate())} of ${month(d, "long")}: ${fires[i].toLocaleString("en-GB")} new fires, ${large[i]} grew large`;
+  };
+  const show = place => {
+    picked = place;
+    const large = data.places[place].large, peak = Math.max(...large);
+    const shade = v => v ? 1 + Math.min(4, Math.floor(5 * (v - 1) / peak)) : 0;  // the scale is each place's own
+    const col = i => Math.floor(i / 7);                                    // 2024 began on a Monday
+    let svg = `<svg viewBox="0 0 ${LEFT + 53 * S} ${TOP + 7 * S}" role="img" tabindex="0" aria-label="Calendar of 2024 for ${place}. Use the arrow keys to read each day.">`;
+    ["Mon", "Wed", "Fri"].forEach((n, k) => { svg += `<text x="0" y="${TOP + (2 * k + 0.75) * S}">${n}</text>`; });
+    for (let m = 0; m < 12; m++) svg += `<text x="${LEFT + Math.ceil((Date.UTC(2024, m, 1) - Date.UTC(2024, 0, 1)) / 864e5 / 7) * S}" y="11">${month(new Date(Date.UTC(2024, m, 1)), "short")}</text>`;
+    large.forEach((v, i) => { svg += `<rect style="--w:${col(i)}" x="${LEFT + col(i) * S}" y="${TOP + (i % 7) * S}" width="${S - 2}" height="${S - 2}" rx="3" fill="${SHADES[shade(v)]}"/>`; });
+    box.innerHTML = svg + "</svg>";
+    rects = [...box.querySelectorAll("rect")];
+    for (const b of places.children) b.setAttribute("aria-pressed", b.textContent === place);
+    document.querySelector(".scale").innerHTML = `0 ${SHADES.map(c => `<i style="background:${c}"></i>`).join("")} ${peak} a day`;
+    let at = large.indexOf(peak);
+    say(at);
+    const el = box.firstChild;
+    el.onpointermove = el.onpointerdown = e => { const i = rects.indexOf(e.target); if (i >= 0) say(at = i); };
+    el.onkeydown = e => {
+      const step = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 }[e.key];
+      if (step) { e.preventDefault(); say(at = Math.max(0, Math.min(365, at + step))); }
+    };
+  };
+  for (const place of Object.keys(data.places)) { const b = button(place, place); b.onclick = () => show(place); places.append(b); }
+  show("All four");
+  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { box.classList.add("in"); o.disconnect(); } }, { threshold: .3 }).observe(box);
+}
+calendar().catch(err => { document.getElementById("calread").textContent = `Could not load the calendar (${err.message}).`; });
 
 document.querySelectorAll("section[data-src]").forEach(s => setup(s).catch(err => {
   s.insertAdjacentHTML("beforeend", `<img src="${s.dataset.src}" alt=""><p class='note'>Could not load the frame controls (${err.message}).</p>`);

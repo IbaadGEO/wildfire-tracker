@@ -98,7 +98,12 @@ def main():
     assert len(frames) > 100, len(frames)
     # one shared palette keeps the GIF small and stops colours flickering between frames
     small = [f.resize((800, 450), Image.LANCZOS) for f in frames]
-    pal = small[len(small) // 2].quantize(colors=128, method=Image.Quantize.MEDIANCUT)
+    # built from the wide and close views plus blocks of the marker colours, or the pink averages away to brown
+    sheet = Image.new("RGB", (800, 1100), "#E8447A")
+    sheet.paste("#3A1C2B", (400, 900, 800, 1100))
+    sheet.paste(small[0], (0, 0))
+    sheet.paste(small[len(small) // 2], (0, 450))
+    pal = sheet.quantize(colors=128, method=Image.Quantize.MEDIANCUT)
     gif = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in small]
     gif[0].save(OUT, save_all=True, append_images=gif[1:], duration=MS, loop=0, optimize=True)
     print(OUT, len(frames), "frames", OUT.stat().st_size // 1024, "KB")

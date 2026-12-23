@@ -1,0 +1,3 @@
+# Generated pages: keep them out of the language bar
+*.html linguist-generated
+viewer.html -linguist-generated

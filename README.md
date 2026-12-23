@@ -4,11 +4,11 @@
 
 **If you could only keep an eye on 10% of new fires, which ones would you pick?**
 
-[Open the live map](https://ibaadgeo.github.io/wildfire-tracker/risk_map.html) · [Results](#results) · [How I tracked the fires](#how-i-tracked-the-fires) · [Run it locally](#run-it-locally) · [References](#references)
+[Open the live map](https://ibaadgeo.github.io/wildfire-tracker/risk_map.html) · [2024 day by day](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#calendar) · [Results](#results) · [How I tracked the fires](#how-i-tracked-the-fires) · [Run it locally](#run-it-locally) · [References](#references)
 
-<a href="https://ibaadgeo.github.io/wildfire-tracker/risk_map.html"><img src="docs/media/map_tour.gif" width="820" alt="The map zooms into northern Queensland and opens a fire with 82 hotspots on its first day and a model score of 1.00."></a>
+<a href="https://ibaadgeo.github.io/wildfire-tracker/risk_map.html"><img src="docs/media/map_tour.gif" width="820" alt="The map zooms into eastern Bolivia and opens a fire with 99 hotspots on its first day and a model score of 1.00."></a>
 
-<sub>Map replay from the 13th to the 19th of December 2026. Basemap © OpenStreetMap contributors. [Pause or step through](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#map_tour)</sub>
+<sub>Map replay from the 16th to the 23rd of December 2026. Basemap © OpenStreetMap contributors. [Pause or step through](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#map_tour)</sub>
 
 <sub>By [Ibaad Sidik](https://github.com/IbaadGEO)</sub>
 
@@ -152,6 +152,7 @@ python events.py                   # download 8 yearly files (about 760 MB) and 
 python model.py                    # weather, training, 2024 test, charts -> results/
 python static_check.py             # static-source rule vs NASA labels
 python score_live.py               # score the last week's new fires -> risk_map.html
+python docs/calendar_data.py       # daily counts for the 2024 calendar -> docs/days_2024.json
 python docs/animations.py          # animated figures -> docs/media/*.gif
 python docs/map_tour.py            # hero animation of the live map (needs playwright and Edge)
 python wildfires.py --area 129,-20,146,-10 --days 5   # the five-day tracker
