@@ -54,16 +54,16 @@ def budget_sweep(t):
     for i in range(len(budgets)):
         fig, ax = plt.subplots(figsize=(7, 4.4))
         ax.plot(budgets, budgets, color=GREY, ls=":", lw=1)
-        ax.text(30.5, 34, "random pick", color=GREY, fontsize=8, ha="right")
-        ax.plot(budgets[:i + 1], size[:i + 1], color=GREY, lw=2, label="Day-one size rule")
+        ax.text(30.5, 34, "random ranking", color=GREY, fontsize=8, ha="right")
+        ax.plot(budgets[:i + 1], size[:i + 1], color=GREY, lw=2, label="Hotspot count")
         ax.plot(budgets[:i + 1], model[:i + 1], color=PINK, lw=2.6, label="Gradient boosting")
         ax.scatter([budgets[i]] * 2, [size[i], model[i]], color=[GREY, PINK], zorder=3, s=30)
         ax.axvline(10, ymax=0.88, color=INK, lw=0.6, alpha=0.3)
         ax.set(xlim=(0, 31), ylim=(0, 100))
-        ax.set_xlabel("Alert budget: share of new fires watched (%)", color=INK)
-        ax.set_ylabel("Large fires caught (%)", color=INK)
-        ax.set_title(f"Watching the top {budgets[i]}% of new 2024 fires", color=INK, fontweight="bold", loc="left")
-        ax.text(1, 92, f"model catches {model[i]:.0f}%   size rule {size[i]:.0f}%", color=INK, fontsize=10)
+        ax.set_xlabel("List size (% of new fires)", color=INK)
+        ax.set_ylabel("Large fires on the list (%)", color=INK)
+        ax.set_title(f"Top {budgets[i]}% of new fires, 2024", color=INK, fontweight="bold", loc="left")
+        ax.text(1, 92, f"gradient boosting {model[i]:.0f}%   hotspot count {size[i]:.0f}%", color=INK, fontsize=10)
         ax.legend(frameon=False, loc="lower right", labelcolor=INK, fontsize=9)
         style(ax)
         fig.tight_layout()
@@ -78,7 +78,7 @@ def pr_sweep(t):
     _, thr = scored_2024()
     train["large"] = train.footprint_km2 >= thr
     lr = logistic(X_COLS).fit(train[X_COLS], train.large)
-    preds = {"Day-one size rule": (t.n_hot, GREY, 1.6), "Logistic regression": (lr.predict_proba(t[X_COLS])[:, 1], INK, 1.6),
+    preds = {"Hotspot count": (t.n_hot, GREY, 1.6), "Logistic regression": (lr.predict_proba(t[X_COLS])[:, 1], INK, 1.6),
              "Gradient boosting": (t.risk, PINK, 2.4)}
     curves = {k: precision_recall_curve(t.large, p)[:2] for k, (p, _, _) in preds.items()}
     frames = []
@@ -94,13 +94,13 @@ def pr_sweep(t):
             ax.plot(rec[keep], prec[keep], color=c, lw=w, label=f"{k} (PR-AUC {average_precision_score(t.large, p):.2f})")
             at = prec[keep][np.argmax(rec[keep])] if keep.any() else np.nan  # precision at the current recall
             ax.scatter([r], [at], color=c, s=28, zorder=3)
-            lines.append(f"{k.lower().replace('day-one ', '')}: {at:.0%}")
+            lines.append(f"{k.lower()}: {at:.0%}")
         ax.axvline(r, color=INK, lw=0.6, alpha=0.3)
         ax.set(xlim=(0, 1), ylim=(0, 1))
-        ax.set_xlabel("Recall (share of large fires caught)", color=INK)
-        ax.set_ylabel("Precision (share of alerts that were large)", color=INK)
-        ax.set_title(f"Catching {r:.0%} of large 2024 fires", color=INK, fontweight="bold", loc="left")
-        ax.text(0.98, 0.62, "precision here\n" + "\n".join(lines), color=INK, fontsize=9, ha="right", va="top")
+        ax.set_xlabel("Recall (share of large fires on the list)", color=INK)
+        ax.set_ylabel("Precision (share of the list that grew large)", color=INK)
+        ax.set_title(f"Precision at {r:.0%} recall, 2024", color=INK, fontweight="bold", loc="left")
+        ax.text(0.98, 0.62, "precision\n" + "\n".join(lines), color=INK, fontsize=9, ha="right", va="top")
         ax.legend(frameon=False, labelcolor=INK, fontsize=9)
         style(ax)
         fig.tight_layout()
@@ -149,7 +149,7 @@ def two_fires(t, name="two_fires.gif", bg="white", ink=INK, grey=GREY):
             area = footprint_km2(p.latitude[seen].to_numpy(), p.longitude[seen].to_numpy()) if seen.any() else 0
             rank = 100 * (1 - pct[t.event_id == k].iloc[0])
             caught = r.risk >= t.risk.quantile(0.9)
-            ax.set_title(f"{'In' if caught else 'Outside'} the top 10% on day one (top {rank:.0f}%)",
+            ax.set_title(f"Ranked in the top {rank:.0f}% on day 1",
                          color=PINK if caught else ink, fontsize=10, fontweight="bold", loc="left")
             ax.text(0.02, 0.02, f"day {min(d, int(p.day.max()))}   footprint {area:.0f} km²", transform=ax.transAxes,
                     color=ink, fontsize=9)
@@ -162,7 +162,7 @@ def two_fires(t, name="two_fires.gif", bg="white", ink=INK, grey=GREY):
             ax.tick_params(colors=ink)
             for spine in ax.spines.values():
                 spine.set_color(ink)
-        fig.suptitle("Two 2024 US fires: pink is what the model saw on day one", color=ink, fontsize=11, x=0.02,
+        fig.suptitle("Two United States fires, 2024. Pink: detections on day 1", color=ink, fontsize=11, x=0.02,
                      ha="left")
         fig.tight_layout()
         frames.append(frame(fig, bg))
@@ -171,7 +171,7 @@ def two_fires(t, name="two_fires.gif", bg="white", ink=INK, grey=GREY):
 
 
 def season(t):
-    """New fires by month across 2024; pink ones grew past the threshold."""
+    """New fires by month across 2024, large fires in pink."""
     regions = {"Americas": (-170, -30, -35, 72), "Australia": (112, 155, -44, -9)}
     frames = []
     for m in range(1, 13):
@@ -185,7 +185,7 @@ def season(t):
             ax.scatter(small.lon, small.lat, s=2, color=INK, alpha=0.35, lw=0)
             ax.scatter(big.lon, big.lat, s=14, color=PINK, lw=0)
             ax.set(xlim=(w, e), ylim=(s, n), aspect="equal", xticks=[], yticks=[])
-            ax.set_title(f"{name}: {len(here):,} new fires, {len(big):,} grew large", color=INK, fontsize=9,
+            ax.set_title(f"{name}: {len(here):,} new fires, {len(big):,} large", color=INK, fontsize=9,
                          loc="left")
             for sp in ax.spines.values():
                 sp.set_visible(False)

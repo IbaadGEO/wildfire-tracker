@@ -77,24 +77,24 @@ def risk_map(scored, old, source, cut, path, window):
     w, s, e_, n = zip(*BOXES.values())
     m.fit_bounds([[max(min(s), -45), max(min(w), -140)], [min(max(n), 62), max(e_)]])
     m.get_root().header.add_child(folium.Element(
-        "<title>New fires by predicted risk</title><style>.leaflet-container{background:#aad3df}</style>"))
+        "<title>Wildfire tracker: live map</title><style>.leaflet-container{background:#aad3df}</style>"))
     for e in old.itertuples():
         folium.CircleMarker([e.lat, e.lon], radius=2, color="#bbbbbb", weight=0, fill=True, fill_opacity=0.6,
-                            tooltip="Already burning when the week began (not scored)").add_to(m)
+                            tooltip="Burning before the start date, not scored").add_to(m)
     for e in scored.sort_values("risk").itertuples():
         high = e.risk >= cut
         folium.CircleMarker(
             [e.lat, e.lon], radius=7 if high else 4, color=PINK if high else INK, weight=0, fill=True,
             fill_opacity=0.9 if high else 0.6,
-            popup=folium.Popup(f"<b>{'Top 10% risk' if high else 'Lower risk'}</b><br>"
-                               f"First seen {e.day1:%d %b}<br>Day-one hotspots: {e.n_hot}<br>"
-                               f"Day-one FRP: {e.frp_sum:,.0f} MW<br>Model score: {e.risk:.2f}", max_width=240),
+            popup=folium.Popup(f"<b>{'Top 10% of scores' if high else 'Below the top 10%'}</b><br>"
+                               f"First seen {e.day1:%d %b}<br>Hotspots on day 1: {e.n_hot}<br>"
+                               f"Radiative power on day 1: {e.frp_sum:,.0f} MW<br>Model score: {e.risk:.2f}", max_width=240),
         ).add_to(m)
     dot = "<span style='display:inline-block;width:{0}px;height:{0}px;border-radius:50%;background:{1};margin:0 8px 0 {2}px'></span>{3}<br>"
     note = (f"<div style='position:fixed;bottom:24px;left:12px;z-index:999;background:white;padding:12px 16px;"
             f"font:14px/1.7 system-ui,sans-serif;color:{INK};border-radius:6px'><b>New fires, {window}</b><br>"
-            + dot.format(14, PINK, 0, "Top 10% predicted risk") + dot.format(8, INK, 3, "Lower risk")
-            + dot.format(6, "#bbb", 4, "Already burning, not scored")
+            + dot.format(14, PINK, 0, "Top 10% of scores") + dot.format(8, INK, 3, "Below the top 10%")
+            + dot.format(6, "#bbb", 4, "Burning before the start date, not scored")
             + f"Sensor: {source.replace('_', ' ')}. Updated daily.</div>")
     m.get_root().html.add_child(folium.Element(note))
     m.save(path)

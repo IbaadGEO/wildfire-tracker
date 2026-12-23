@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wildfire Tracker animations</title>
+<title>Wildfire tracker figures</title>
 <style>
   :root { --ink: #3A1C2B; --pink: #E8447A; --grey: #675b62; --line: #e6e0e3; }
   * { box-sizing: border-box; }
@@ -45,37 +45,37 @@
 <body>
 <main>
   <header>
-    <h1>Wildfire Tracker animations</h1>
-    <p>Pause any animation, step through it frame by frame or drag the slider. Keyboard: Space plays or pauses, the arrow keys step.</p>
-    <p><a href="https://github.com/IbaadGEO/wildfire-tracker">Back to the project</a> · <a href="risk_map.html">Live map</a></p>
+    <h1>Wildfire tracker figures</h1>
+    <p>Figures from the 2024 test year. Space plays or pauses. Arrow keys move one frame.</p>
+    <p><a href="https://github.com/IbaadGEO/wildfire-tracker">Repository</a> · <a href="risk_map.html">Live map</a></p>
   </header>
 
   <section id="map_tour" data-src="docs/media/map_tour.gif">
     <h2>The live map</h2>
-    <p>Zooming into eastern Bolivia and opening the top-scored fire, 16th to 23rd of December 2026.</p>
+    <p>Highest-scoring fire, eastern Bolivia, 16th to 23rd of December 2026.</p>
   </section>
   <section id="calendar">
-    <h2>2024 day by day</h2>
+    <h2>Large fires per day, 2024</h2>
     <p id="calnote"></p>
     <div class="places" role="group" aria-label="Country"></div>
     <div class="cal"></div>
     <div class="under"><span id="calread" aria-live="polite"></span><span class="scale"></span></div>
   </section>
   <section id="budget" data-src="docs/media/budget.gif">
-    <h2>Alert budget</h2>
-    <p>Share of large 2024 fires caught as the list grows from 1% to 30% of new fires.</p>
+    <h2>Large fires on the list, by list size</h2>
+    <p>List size from 1% to 30% of new fires in 2024.</p>
   </section>
   <section id="pr_curves" data-src="docs/media/pr_curves.gif">
     <h2>Precision and recall</h2>
-    <p>Each ranking's precision as recall rises across the 2024 test year.</p>
+    <p>Three rankings of the 2024 test year.</p>
   </section>
   <section id="two_fires" data-src="docs/media/two_fires.gif">
-    <h2>Two fires, day by day</h2>
-    <p>One fire the model ranked in its top 1% on day one, and one it ranked outside its top 10%.</p>
+    <h2>Two fires, ranked on day 1</h2>
+    <p>Left: ranked in the top 1%, 140 km² after 10 days. Right: ranked in the top 29%, 292 km² after 7 days.</p>
   </section>
   <section id="season" data-src="docs/media/season.gif">
-    <h2>2024 month by month</h2>
-    <p>New fires each month, with fires that grew past 10 km² in pink.</p>
+    <h2>New fires per month, 2024</h2>
+    <p>Fires that reached 10 km² are pink.</p>
   </section>
 </main>
 <script>
@@ -156,7 +156,7 @@ async function setup(sec) {
   if (location.hash === `#${sec.id}`) sec.scrollIntoView();  // the page grew while frames decoded
 }
 
-// One square per day of 2024: darker means more of that day's new fires went on to grow large.
+// One square per day of 2024, shaded by the number of that day's new fires that grew large.
 async function calendar() {
   const data = await (await fetch("docs/days_2024.json")).json();
   const SHADES = ["#f1ecee", "#f9cbd9", "#f08fb0", "#E8447A", "#a32a5b", "#3A1C2B"], S = 15, LEFT = 34, TOP = 18;
@@ -164,7 +164,7 @@ async function calendar() {
   const dayOf = i => new Date(Date.UTC(2024, 0, 1 + i));
   const ordinal = n => n + (n > 10 && n < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
   const month = (d, style) => d.toLocaleDateString("en-GB", { month: style, timeZone: "UTC" });
-  document.getElementById("calnote").textContent = `Each square is a day. Darker squares had more new fires that later grew past ${data.threshold_km2} km².`;
+  document.getElementById("calnote").textContent = `One square per day. Colour: new fires that later reached ${data.threshold_km2} km².`;
   let picked, rects;
   const say = i => {
     const { fires, large } = data.places[picked], d = dayOf(i);

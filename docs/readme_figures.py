@@ -1,4 +1,4 @@
-"""Draw the README's watch list (large fires caught at a 10% budget) and its 2024 season strips."""
+"""Draw the README's ranking chart (large fires in the top 10%) and its 2024 season strips."""
 import json
 from pathlib import Path
 
@@ -16,22 +16,22 @@ def svg(height, c, body):
 
 def watch_list(c):
     scores = json.loads((HERE.parent / "results/metrics.json").read_text())["large"]
-    out = [f'<text x="40" y="50" fill="{c["soft"]}">Each dot is 1% of the fires that grew large in 2024. Pink ones were on the list.</text>']
-    for x0, name, key in ((40, "Pick the most hotspots", "Day-one size rule"), (640, "Pick with my model", "Gradient boosting")):
+    out = [f'<text x="40" y="50" fill="{c["soft"]}">Large fires of 2024. One dot is 1%. Pink: in the top 10% of the ranking.</text>']
+    for x0, name, key in ((40, "Hotspot count", "Day-one size rule"), (640, "Gradient boosting", "Gradient boosting")):
         caught = round(scores[key]["recall_at_10pct"] * 100)
         out.append(f'<text x="{x0}" y="104" font-size="28" fill="{c["ink"]}">{name}</text>')
         for i in range(100):
             x, y = x0 + 12 + i % 20 * 26, 140 + i // 20 * 30
             on = i < caught
             out.append(f'<circle cx="{x}" cy="{y}" r="9" fill="{c["hot"] if on else "none"}" stroke="{c["hot"] if on else c["soft"]}" stroke-width="1.5"/>')
-        out.append(f'<text x="{x0}" y="326" font-size="40" fill="{c["ink"]}">{caught} caught<tspan font-size="21" fill="{c["soft"]}" dx="14">{100 - caught} missed</tspan></text>')
+        out.append(f'<text x="{x0}" y="326" font-size="40" fill="{c["ink"]}">{caught}%<tspan font-size="21" fill="{c["soft"]}" dx="14">in the top 10%</tspan></text>')
     return svg(356, c, out)
 
 
 def seasons(c):
     places = json.loads((HERE / "days_2024.json").read_text())["places"]
     x = lambda day: 200 + day * 960 / 366
-    out = [f'<text x="40" y="44" fill="{c["soft"]}">Fires that grew large, by the day they started</text>']
+    out = [f'<text x="40" y="44" fill="{c["soft"]}">Large fires per day in 2024, by start date</text>']
     for m, (name, day) in enumerate(zip("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(), (0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335))):
         out.append(f'<text x="{x(day):.0f}" y="84" font-size="17" fill="{c["soft"]}">{name}</text><path d="M{x(day):.0f} 94V480" stroke="{c["line"]}"/>')
     fires = places["All four"]["fires"]
@@ -45,7 +45,7 @@ def seasons(c):
                    f'<path d="M200 {base}H1160" stroke="{c["line"]}"/><path d="{bars}" stroke="{c["hot"]}" stroke-width="2.3"/>')
     out.append(f'<rect x="200" y="492" width="14" height="16" fill="{c["soft"]}" opacity=".35"/>'
                f'<text x="224" y="506" font-size="17" fill="{c["soft"]}">no detections in any of the four countries</text>')
-    out.append(f'<text x="1160" y="506" text-anchor="end" font-size="17" fill="{c["soft"]}">busiest day: 88 in Canada</text>')
+    out.append(f'<text x="1160" y="506" text-anchor="end" font-size="17" fill="{c["soft"]}">highest day: 88, Canada</text>')
     assert max(max(p["large"]) for n, p in places.items() if n != "All four") == max(places["Canada"]["large"]) == 88
     return svg(524, c, out)
 

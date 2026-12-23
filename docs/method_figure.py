@@ -9,9 +9,9 @@ STEPS = [
     ("Hotspots", "VIIRS S-NPP 375 m\n4 countries\n2023 and 2024"),
     ("Daily clusters", "DBSCAN each day\n1.5 km apart\n3 hotspots or more"),
     ("Fire events", "join clusters\nwithin 1.5 km\nand 2 days"),
-    ("Day one", "size, power, passes,\nnight share, and\nNASA POWER weather"),
-    ("Label", "375 m cells burnt\nover the whole\nevent's life"),
-    ("Rank new fires", "train on 2023\ntest on 2024\ntop 10% alert budget"),
+    ("Day 1", "size, power, passes,\nnight share, and\nNASA POWER weather"),
+    ("Label", "375 m cells with\na detection over\nthe whole fire"),
+    ("Rank new fires", "train on 2023\ntest on 2024\ntop 10% of the list"),
 ]
 
 
@@ -32,7 +32,7 @@ def draw(ink, bg, path):
         if i < len(STEPS) - 1:
             ax.annotate("", xy=(x + 2.0, 1.1), xytext=(x + 1.75, 1.1),
                         arrowprops={"arrowstyle": "-|>", "color": ink, "lw": 1.4})
-    ax.text(len(STEPS), 0.0, "Pink: the model only sees the day-one snapshot; the label comes from what happened after.",
+    ax.text(len(STEPS), 0.0, "Pink: model inputs come from day 1 only. The label uses every day of the fire.",
             ha="center", va="bottom", color=ink, fontsize=8.5, style="italic")
     fig.savefig(path, format="svg", facecolor=bg, bbox_inches="tight")
     plt.close(fig)
