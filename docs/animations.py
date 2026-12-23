@@ -24,9 +24,9 @@ MONTHS = ["January", "February", "March", "April", "May", "June", "July", "Augus
 CAUGHT, MISSED = "United_States-2024-12606", "United_States-2024-10443"
 
 
-def frame(fig):
+def frame(fig, bg="white"):
     buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=100, facecolor="white")
+    fig.savefig(buf, format="png", dpi=100, facecolor=bg)
     buf.seek(0)
     return Image.open(buf).convert("RGB")
 
@@ -128,12 +128,13 @@ def km_axes(pts, row):
     return x.to_numpy(), y.to_numpy()
 
 
-def two_fires(t):
+def two_fires(t, name="two_fires.gif", bg="white", ink=INK, grey=GREY):
     rows = {k: t[t.event_id == k].iloc[0] for k in (CAUGHT, MISSED)}
     pts = {k: fire_points(r) for k, r in rows.items()}
     xy = {k: km_axes(pts[k], rows[k]) for k in rows}
     pct = t.risk.rank(pct=True)
     days = max(int(p.day.max()) for p in pts.values())
+    span = max(np.ptp(v) for pair in xy.values() for v in pair) + 4  # km; one scale for both panels
     frames = []
     for d in range(1, days + 1):
         fig, axes = plt.subplots(1, 2, figsize=(9, 4.6))
@@ -142,27 +143,31 @@ def two_fires(t):
             seen = (p.day <= d).to_numpy()
             today = (p.day == d).to_numpy()
             day1 = (p.day == 1).to_numpy()
-            ax.scatter(x[seen & ~today], y[seen & ~today], s=6, color=GREY, alpha=0.5, lw=0)
-            ax.scatter(x[today], y[today], s=10, color=INK, lw=0)
+            ax.scatter(x[seen & ~today], y[seen & ~today], s=6, color=grey, alpha=0.5, lw=0)
+            ax.scatter(x[today], y[today], s=10, color=ink, lw=0)
             ax.scatter(x[day1], y[day1], s=18, color=PINK, lw=0, zorder=3)
             area = footprint_km2(p.latitude[seen].to_numpy(), p.longitude[seen].to_numpy()) if seen.any() else 0
             rank = 100 * (1 - pct[t.event_id == k].iloc[0])
             caught = r.risk >= t.risk.quantile(0.9)
             ax.set_title(f"{'In' if caught else 'Outside'} the top 10% on day one (top {rank:.0f}%)",
-                         color=PINK if caught else INK, fontsize=10, fontweight="bold", loc="left")
+                         color=PINK if caught else ink, fontsize=10, fontweight="bold", loc="left")
             ax.text(0.02, 0.02, f"day {min(d, int(p.day.max()))}   footprint {area:.0f} km²", transform=ax.transAxes,
-                    color=INK, fontsize=9)
-            pad = 2
-            ax.set(xlim=(x.min() - pad, x.max() + pad), ylim=(y.min() - pad, y.max() + pad), aspect="equal")
-            ax.set_xlabel("km east", color=INK, fontsize=8)
-            ax.set_ylabel("km north", color=INK, fontsize=8)
+                    color=ink, fontsize=9)
+            cx, cy = (x.min() + x.max()) / 2, (y.min() + y.max()) / 2
+            ax.set(xlim=(cx - span / 2, cx + span / 2), ylim=(cy - span / 2, cy + span / 2), aspect="equal")
+            ax.set_xlabel("km east", color=ink, fontsize=8)
+            ax.set_ylabel("km north", color=ink, fontsize=8)
             style(ax)
-        fig.suptitle("Two 2024 US fires: pink is what the model saw on day one", color=INK, fontsize=11, x=0.02,
+            ax.set_facecolor(bg)
+            ax.tick_params(colors=ink)
+            for spine in ax.spines.values():
+                spine.set_color(ink)
+        fig.suptitle("Two 2024 US fires: pink is what the model saw on day one", color=ink, fontsize=11, x=0.02,
                      ha="left")
         fig.tight_layout()
-        frames.append(frame(fig))
+        frames.append(frame(fig, bg))
         plt.close(fig)
-    save(frames, "two_fires.gif", 700, hold=4)
+    save(frames, name, 700, hold=4)
 
 
 def season(t):
@@ -198,6 +203,7 @@ def main():
     pr_sweep(t)
     season(t)
     two_fires(t)
+    two_fires(t, "two_fires-dark.gif", "#131314", "#e8e6e3", "#9a9a9a")
 
 
 if __name__ == "__main__":

@@ -1,28 +1,26 @@
-<div align="center">
-
 # Wildfire Tracker from Space
 
-**If you could only keep an eye on 10% of new fires, which ones would you pick?**
+**On the first day of this fire, the satellite saw six hotspots. A week later its hotspots covered 292 km².** It's the one on the right.
 
-[Open the live map](https://ibaadgeo.github.io/wildfire-tracker/risk_map.html) · [2024 day by day](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#calendar) · [Results](#results) · [How I tracked the fires](#how-i-tracked-the-fires) · [Run it locally](#run-it-locally) · [References](#references)
+I rank new fires in Australia, Brazil, Canada and the United States by how likely they are to grow large. **[Open today's map](https://ibaadgeo.github.io/wildfire-tracker/risk_map.html)**.
 
-<a href="https://ibaadgeo.github.io/wildfire-tracker/risk_map.html"><img src="docs/media/map_tour.gif" width="820" alt="The map zooms into eastern Bolivia and opens a fire with 99 hotspots on its first day and a model score of 1.00."></a>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/two_fires-dark.gif">
+  <img src="docs/media/two_fires.gif" width="820" alt="Animation of two 2024 fires in the western United States, day by day. Left: a fire that covered about 14 km² on its first day, ranked in the top 1%, grew to 140 km² over 10 days. Right: a fire with 6 hotspots on day one, ranked outside the top 10% (top 29%), grew to 292 km² over 7 days.">
+</picture>
 
-<sub>Map replay from the 16th to the 23rd of December 2026. Basemap © OpenStreetMap contributors. [Pause or step through](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#map_tour)</sub>
+I wouldn't have been watching it. My model ranks every new fire at the end of its first day, and this one came in the top 29%. The fire on the left, with 75 hotspots over about 14 km², made the top 1%. I'd like to know how well the model does on fires that start small, because the overall score doesn't separate those out.
 
-<sub>By [Ibaad Sidik](https://github.com/IbaadGEO)</sub>
+## You can watch one fire in ten
 
-</div>
+Say you can only keep an eye on 10% of new fires. The obvious choice is the ones with the most hotspots on day one, so that's what I had to beat.
 
-My first thought was to pick the fires with the most hotspots on day one. I wanted to see how much better I could do with a machine learning model.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/watch-dark.svg">
+  <img src="docs/media/watch-light.svg" width="100%" alt="Two grids of 100 dots, each dot 1% of the fires that grew large in 2024. Picking the most hotspots catches 58 and misses 42. Picking with the model catches 64 and misses 36.">
+</picture>
 
-I tracked 284,313 fire events across Australia, Brazil, Canada and the United States. I trained and tuned the model on 2023, then ranked the fires in 2024 using only what I knew by the end of their first day.
-
-**The top 10% of my model's list included 63.9% of the fires that grew large.** Sorting by hotspot count alone picked up 57.7%. In Brazil, the simpler approach actually did slightly better.
-
-## Results
-
-Of the 134,798 fires I tracked in 2024, 4,185 (3.1%) reached my threshold for a large fire. I counted each 375 m grid cell once, even if the satellite picked up hotspots there on several days. If those cells covered at least 10 km², I counted the fire as large. The actual area burnt within those cells is unknown.
+I trained and tuned on 2023, then ranked the 134,798 fires I tracked in 2024. Of those, 4,185 (3.1%) grew large, meaning the 375 m cells with hotspots added up to at least 10 km². The actual area burnt inside those cells is unknown.
 
 | Ranking | Large fires in the top 10% | PR-AUC |
 |---|:---:|:---:|
@@ -30,11 +28,7 @@ Of the 134,798 fires I tracked in 2024, 4,185 (3.1%) reached my threshold for a 
 | Logistic regression | 61.4% | 0.40 |
 | **Gradient boosting** | **63.9%** | **0.45** |
 
-<img src="docs/media/budget.gif" width="620" alt="Animation: as the alert budget grows from 1% to 30% of new 2024 fires, the share of large fires caught rises for both rankings. Gradient boosting stays above the size rule throughout, reaching 64% against 58% at a 10% budget.">
-
-<sub>[Pause or step through](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#budget)</sub>
-
-Even if I cut the list down to 1% of new fires, the model still picked up 25% of the large ones, compared with 22% for hotspot count.
+With room for only 1% of new fires, the model still caught 25% of the large ones, against 22% for hotspot count. [Move through every list size](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#budget).
 
 <details>
 <summary>Precision and recall across the full ranking</summary>
@@ -47,19 +41,17 @@ Recall tells me what share of all large fires made the list. Precision tells me 
 
 </details>
 
-### The fire I would have missed
+## This week's list
 
-<img src="docs/media/two_fires.gif" width="820" alt="Animation of two 2024 fires in the western United States, day by day. Left: a fire that covered about 14 km² on its first day, ranked in the top 1%, grew to 140 km² over 10 days. Right: a fire with 6 hotspots on day one, ranked outside the top 10% (top 29%), grew to 292 km² over 7 days.">
+<a href="https://ibaadgeo.github.io/wildfire-tracker/risk_map.html"><img src="docs/media/map_tour.gif" width="100%" alt="The map zooms into eastern Bolivia and opens a fire with 99 hotspots on its first day and a model score of 1.00."></a>
 
-<sub>[Pause or step through](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#two_fires)</sub>
+**[Open the live map](https://ibaadgeo.github.io/wildfire-tracker/risk_map.html)** and select a fire to see what the satellite picked up on its first day. Pink marks the highest-scoring 10% that week. Grey fires were already burning when the seven-day window opened, so I couldn't tell when they started.
 
-The fire on the left had 75 hotspots spread over about 14 km² on day one. It made the top 1%.
+The scores rank fires within the week, so 1.00 doesn't mean a fire is certain to grow large. The map uses NOAA-20 and Open-Meteo while I trained on S-NPP and NASA POWER, so pass times and weather inputs differ. Its boundaries include parts of neighbouring countries, and the latest day may still be missing passes. It [refreshes daily](.github/workflows/refresh-map.yml) at 06:30 UTC, and if a source is down the previous map stays online.
 
-The one on the right had just six hotspots. It fell outside the top 10%, then reached 292 km² in a week. I'd like to know how well the model does specifically on fires that start small. The overall score doesn't separate those out.
+<sub>Replay of the 16th to the 23rd of December 2026. Basemap © OpenStreetMap contributors.</sub>
 
-### Where the model struggled
-
-I ranked each country's fires separately to see how many large fires made its own top 10%.
+## Where the list fails
 
 | Country | Fires | Large | Size rule | Gradient boosting |
 |---|---:|---:|:---:|:---:|
@@ -68,17 +60,20 @@ I ranked each country's fires separately to see how many large fires made its ow
 | Canada | 5,444 | 685 | 43.2% | 47.6% |
 | United States | 18,171 | 242 | 66.5% | 80.6% |
 
-On the combined list, 1,061 of the 1,512 large fires I missed were in Brazil. In August and September alone, Brazil had 1,448 large fires, more than any other country in the study had all year.
+These are shares of each country's own large fires caught in its own top 10%. In Brazil, hotspot count did slightly better than my model. On the combined list, 1,061 of the 1,512 large fires I missed were Brazilian.
 
-<img src="docs/media/season.gif" width="820" alt="Animation of 2024 month by month. Each frame maps that month's new fires in the Americas and Australia, with fires that grew past 10 km² in pink. Brazil fills with pink in August and September; Australia has most large fires in October and November; Canada peaks in July and August.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/seasons-dark.svg">
+  <img src="docs/media/seasons-light.svg" width="100%" alt="Daily counts of fires that grew large in 2024 for Australia, Brazil, Canada and the United States. Brazil peaks from August to September. Grey bands mark five stretches with no detections in any country, and counts jump straight after the longer ones.">
+</picture>
 
-<sub>[Pause or step through](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#season)</sub>
+Brazil had 1,448 large fires in August and September alone, more than any other country here had all year. [See 2024 day by day](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#calendar) or [month by month on a map](https://ibaadgeo.github.io/wildfire-tracker/viewer.html#season).
 
-I'd try adding land cover next. Two fires can look similar on day one, but I'd like to know whether a burn on pasture borders a forest. Research on fires spreading from managed pastures in the Brazilian Amazon gave me a reason to test that idea (Cano-Crespo et al., 2015). I haven't tested it yet.
+The grey bands are a problem I noticed while drawing this chart. On 19 days in five stretches, NASA's S-NPP files have no detections in any of the four countries. Fires already burning look new once detections return, which is probably why Canada jumps to 88 large fires on the 16th of July. I haven't measured how much this changes the scores.
 
-### Did the weather help?
+I'd also try adding land cover. Two fires can look alike on day one, but a burn on pasture might border a forest. Research on fires escaping managed pastures in the Brazilian Amazon gave me the idea (Cano-Crespo et al., 2015).
 
-I expected wind and dry conditions to make a difference. When I took the weather data out, PR-AUC stayed at 0.449 and the share of large fires in the top 10% went up slightly.
+## The weather didn't help
 
 | Run | Large fires in the top 10% | PR-AUC |
 |---|:---:|:---:|
@@ -86,7 +81,7 @@ I expected wind and dry conditions to make a difference. When I took the weather
 | Without latitude and month | 60.5% | 0.421 |
 | Without weather | 64.7% | 0.449 |
 
-The strongest predictor was the area inside a boundary drawn around the outermost hotspots on day one. The weather data was much coarser, with daily values for a 0.5° grid cell. I'd want to try more local measurements before drawing any conclusions about the weather itself.
+I expected wind and dry conditions to matter. Taking the weather out left PR-AUC at 0.449 and caught slightly more large fires. The strongest predictor was the area inside a boundary drawn around the outermost hotspots on day one. My weather was coarse, with daily values for a 0.5° grid cell, so I'd want to try local measurements before concluding anything about the weather itself.
 
 <details>
 <summary>Which inputs mattered most?</summary>
@@ -97,12 +92,7 @@ I also tried ranking fires by whether they'd last at least four days. Gradient b
 
 </details>
 
-## How I tracked the fires
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/method-dark.svg">
-  <img src="docs/media/method.svg" width="820" alt="Method figure in six steps: a year of VIIRS hotspots, daily DBSCAN clusters, fire events joined across days, a day-one snapshot with weather, a label from the event's whole life, and ranking new fires. The day-one and label steps are highlighted in pink.">
-</picture>
+## How I tracked 284,313 fires
 
 1. I downloaded the 2023 and 2024 VIIRS S-NPP files from NASA FIRMS and kept vegetation fires (`type 0`) after removing low-confidence detections.
 2. I used DBSCAN to group each day's hotspots, with a 1.5 km radius and a minimum of three detections. I linked groups up to two days apart if any of their hotspots were within 1.5 km of each other. That allows for a missed day.
@@ -116,16 +106,6 @@ I also tried ranking fires by whether they'd last at least four days. Gradient b
 I flagged clusters that appeared every day for five days, moved no more than 1 km and stayed under 2 km². Across 3.84 million detections in 2024, only half of my flags matched NASA's static-source labels. I picked up just 18% of the detections NASA labelled as static. I used NASA's vegetation labels for training.
 
 </details>
-
-## Reading the live map
-
-[Open the map](https://ibaadgeo.github.io/wildfire-tracker/risk_map.html) and select a fire to see what the satellite picked up on its first day. Pink marks the highest-scoring 10% that week. Grey means the fire was already there when the seven-day window opened, so I couldn't tell when it started.
-
-The scores rank fires within that week. A score of 1.00 doesn't mean a fire is certain to grow large.
-
-- The map uses NOAA-20 and Open-Meteo. I trained on S-NPP and NASA POWER, so pass times and weather inputs differ.
-- The map boundaries include parts of neighbouring countries. The latest day may still be missing satellite passes.
-- The [daily refresh](.github/workflows/refresh-map.yml) is scheduled for 06:30 UTC. If a data source is unavailable, the previous map stays online.
 
 <details>
 <summary>Where I started with five days in northern Australia</summary>
@@ -154,7 +134,8 @@ python static_check.py             # static-source rule vs NASA labels
 python score_live.py               # score the last week's new fires -> risk_map.html
 python docs/calendar_data.py       # daily counts for the 2024 calendar -> docs/days_2024.json
 python docs/animations.py          # animated figures -> docs/media/*.gif
-python docs/map_tour.py            # hero animation of the live map (needs playwright and Edge)
+python docs/readme_figures.py      # watch list and season strips on this page
+python docs/map_tour.py            # animation of the live map (needs playwright and Edge)
 python wildfires.py --area 129,-20,146,-10 --days 5   # the five-day tracker
 ```
 
@@ -190,7 +171,7 @@ Data accessed on the 20th of December 2026.
 
 ## Notices
 
-This is a learning project and isn't suitable for emergency decisions.
+This is a learning project.
 
 ## Licence
 
