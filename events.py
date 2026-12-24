@@ -77,7 +77,7 @@ def track(df, eps_km=1.5, min_samples=3):
 
 def footprint_km2(lat, lon):
     """Distinct 375 m cells touched by the hotspots, times the cell area."""
-    xy = np.floor(to_km(lat, lon, 0.0, lon.mean()) / CELL_KM).astype(np.int64)
+    xy = np.floor(to_km(lat, lon, lat.mean(), lon.mean()) / CELL_KM).astype(np.int64)
     return len(np.unique(xy, axis=0)) * CELL_KM ** 2
 
 

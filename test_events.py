@@ -32,6 +32,14 @@ def test_footprint():
     assert footprint_km2(lat, lon) == 2 * CELL_KM ** 2
 
 
+def test_footprint_latitude():
+    """A filled 6 km square has the same area at the equator and at 60 degrees north or south."""
+    step = np.arange(0.05, 6, 0.1) / 111.195
+    for lat0 in (0, 60, -60):
+        lat, lon = np.meshgrid(lat0 + step, 20 + step / np.cos(np.radians(lat0)))
+        assert abs(footprint_km2(lat.ravel(), lon.ravel()) / 36 - 1) < 0.15, lat0
+
+
 def test_passes():
     assert n_passes(np.array([1530, 1531, 1545, 1730])) == 2
 
@@ -58,6 +66,6 @@ def test_satellite_gap():
 
 
 if __name__ == "__main__":
-    for f in [test_link_gap, test_empty_day, test_footprint, test_passes, test_edges_and_live, test_satellite_gap]:
+    for f in [test_link_gap, test_empty_day, test_footprint, test_footprint_latitude, test_passes, test_edges_and_live, test_satellite_gap]:
         f()
     print("all checks passed")

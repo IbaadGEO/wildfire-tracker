@@ -45,8 +45,8 @@ def seasons(c):
                    f'<path d="M200 {base}H1160" stroke="{c["line"]}"/><path d="{bars}" stroke="{c["hot"]}" stroke-width="2.3"/>')
     out.append(f'<rect x="200" y="492" width="14" height="16" fill="{c["soft"]}" opacity=".35"/>'
                f'<text x="224" y="506" font-size="17" fill="{c["soft"]}">no detections in any of the four countries</text>')
-    out.append(f'<text x="1160" y="506" text-anchor="end" font-size="17" fill="{c["soft"]}">highest day: 88, Canada</text>')
-    assert max(max(p["large"]) for n, p in places.items() if n != "All four") == max(places["Canada"]["large"]) == 88
+    out.append(f'<text x="1160" y="506" text-anchor="end" font-size="17" fill="{c["soft"]}">highest day: 86, Canada</text>')
+    assert max(max(p["large"]) for n, p in places.items() if n != "All four") == max(places["Canada"]["large"]) == 86
     return svg(524, c, out)
 
 

@@ -22,73 +22,73 @@
   ],
   "first_seen_just_after": {
     "fires": 4677,
-    "large": 457
+    "large": 441
   },
   "last_seen_just_before": {
     "fires": 6590,
-    "large": 477
+    "large": 463
   },
   "as_published": {
     "size_rule": {
       "pr_auc": 0.374,
-      "recall_at_10pct": 0.577,
-      "base_rate": 0.031,
-      "positives": 4185,
+      "recall_at_10pct": 0.582,
+      "base_rate": 0.03,
+      "positives": 4048,
       "n": 134798
     },
     "gradient_boosting": {
-      "pr_auc": 0.449,
-      "recall_at_10pct": 0.639,
-      "base_rate": 0.031,
-      "positives": 4185,
+      "pr_auc": 0.442,
+      "recall_at_10pct": 0.64,
+      "base_rate": 0.03,
+      "positives": 4048,
       "n": 134798
     }
   },
   "without_first_seen_after": {
     "size_rule": {
       "pr_auc": 0.358,
-      "recall_at_10pct": 0.569,
-      "base_rate": 0.029,
-      "positives": 3728,
+      "recall_at_10pct": 0.575,
+      "base_rate": 0.028,
+      "positives": 3607,
       "n": 130121
     },
     "gradient_boosting": {
-      "pr_auc": 0.427,
-      "recall_at_10pct": 0.635,
-      "base_rate": 0.029,
-      "positives": 3728,
+      "pr_auc": 0.421,
+      "recall_at_10pct": 0.634,
+      "base_rate": 0.028,
+      "positives": 3607,
       "n": 130121
     }
   },
   "without_either": {
     "size_rule": {
-      "pr_auc": 0.356,
-      "recall_at_10pct": 0.568,
-      "base_rate": 0.027,
-      "positives": 3362,
+      "pr_auc": 0.355,
+      "recall_at_10pct": 0.573,
+      "base_rate": 0.026,
+      "positives": 3251,
       "n": 123672
     },
     "gradient_boosting": {
-      "pr_auc": 0.424,
-      "recall_at_10pct": 0.637,
-      "base_rate": 0.027,
-      "positives": 3362,
+      "pr_auc": 0.416,
+      "recall_at_10pct": 0.639,
+      "base_rate": 0.026,
+      "positives": 3251,
       "n": 123672
     }
   },
   "gaps_closed": {
     "size_rule": {
       "pr_auc": 0.368,
-      "recall_at_10pct": 0.571,
-      "base_rate": 0.031,
-      "positives": 4142,
+      "recall_at_10pct": 0.576,
+      "base_rate": 0.03,
+      "positives": 4009,
       "n": 134303
     },
     "gradient_boosting": {
-      "pr_auc": 0.442,
-      "recall_at_10pct": 0.636,
-      "base_rate": 0.031,
-      "positives": 4142,
+      "pr_auc": 0.435,
+      "recall_at_10pct": 0.635,
+      "base_rate": 0.03,
+      "positives": 4009,
       "n": 134303
     }
   },
