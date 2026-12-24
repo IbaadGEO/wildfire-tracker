@@ -77,7 +77,7 @@ def risk_map(scored, old, source, cut, path, window):
     w, s, e_, n = zip(*BOXES.values())
     m.fit_bounds([[max(min(s), -45), max(min(w), -140)], [min(max(n), 62), max(e_)]])
     m.get_root().header.add_child(folium.Element(
-        "<title>Wildfire tracker: live map</title><style>.leaflet-container{background:#aad3df}</style>"))
+        "<title>Wildfire tracker: live map</title><style>.folium-map.leaflet-container{background:#aad3df}</style>"))
     for e in old.itertuples():
         folium.CircleMarker([e.lat, e.lon], radius=2, color="#bbbbbb", weight=0, fill=True, fill_opacity=0.6,
                             tooltip="Burning before the start date, not scored").add_to(m)
