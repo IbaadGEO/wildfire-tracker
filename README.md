@@ -116,7 +116,7 @@ The model stayed ahead of hotspot count in both. Fires next to a gap were more o
 
 <sub>Map for the 17th to the 24th of December 2026. Basemap © OpenStreetMap contributors.</sub>
 
-The [map](https://ibaadgeo.github.io/wildfire-tracker/risk_map.html) scores fires that started in the last seven days and [updates daily](.github/workflows/refresh-map.yml) at 06:30 UTC. Pink marks the highest-scoring 10%. Grey fires were already burning when the seven days began and are not scored.
+The [map](https://ibaadgeo.github.io/wildfire-tracker/risk_map.html) scores fires that started in the last seven days and [updates daily](.github/workflows/refresh-map.yml) at 06:30 UTC. Pink marks fires whose score would be in the top 10% of 2024, so the pink share changes from week to week. Grey fires were already burning when the seven days began and are not scored.
 
 Scores give an order within the week and are not calibrated probabilities. The live inputs differ from the training data: NOAA-20 replaces S-NPP, and Open-Meteo replaces NASA POWER. The map areas include parts of neighbouring countries, and the latest day may be incomplete.
 
