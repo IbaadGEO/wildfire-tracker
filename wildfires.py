@@ -151,12 +151,12 @@ def style(ax):
 def make_chart(summary, totals, path):
     top = totals.sort_values("hotspots", ascending=False).head(5).index
     days = sorted(summary.date.unique())
-    fig, axes = plt.subplots(1, len(top), figsize=(3 * len(top), 3), sharex=True)
+    fig, axes = plt.subplots(1, len(top), figsize=(3 * len(top), 3), sharex=True, sharey=True)
     for ax, fid in zip(np.atleast_1d(axes), top):
         s = summary[summary.fire_id == fid].set_index("date").hotspots.reindex(days, fill_value=0)
         ax.plot(range(len(days)), s, color=PINK, marker="o", lw=2)
         ax.set_title(f"Fire {fid}\n{totals.loc[fid].hotspots} hotspots", color=INK, fontsize=10)
-        ax.set_xticks(range(len(days)), [d[5:] for d in days], rotation=45, fontsize=8)
+        ax.set_xticks(range(len(days)), [f"{pd.Timestamp(d):%d %b}" for d in days], rotation=45, fontsize=8)
         style(ax)
     np.atleast_1d(axes)[0].set_ylabel("Hotspots per day", color=INK)
     fig.suptitle("Five largest fires: hotspot count per day", color=INK, fontweight="bold")
@@ -170,7 +170,7 @@ def make_overview(df, path):
     n = df[df.fire_id == -1]
     f = df[df.fire_id >= 0]
     ax.scatter(n.longitude, n.latitude, s=2, color="#bbbbbb", label=f"Noise ({len(n)})")
-    ax.scatter(f.longitude, f.latitude, s=2, c=f.fire_id % 20, cmap="tab20", label=f"In a fire ({len(f)})")
+    ax.scatter(f.longitude, f.latitude, s=2, c=f.fire_id % 20, cmap="tab20", label=f"In a fire ({len(f)}), coloured by fire")
     ax.set_xlabel("Longitude", color=INK)
     ax.set_ylabel("Latitude", color=INK)
     ax.set_aspect(1 / np.cos(np.radians(df.latitude.mean())))

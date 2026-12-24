@@ -72,12 +72,14 @@ def weather(events):
 
 def risk_map(scored, old, source, cut, path, window):
     # one copy of the world, opened on the study boxes instead of the whole globe
-    m = folium.Map(tiles=None, zoom_snap=0.25, min_zoom=1.5)
-    folium.TileLayer("OpenStreetMap", no_wrap=True, min_zoom=1).add_to(m)
+    m = folium.Map(tiles=None, zoom_snap=0.25, min_zoom=0.75)
+    folium.TileLayer("OpenStreetMap", no_wrap=True, min_zoom=0).add_to(m)
     w, s, e_, n = zip(*BOXES.values())
     m.fit_bounds([[max(min(s), -45), max(min(w), -140)], [min(max(n), 62), max(e_)]])
+    # Leaflet adds overlapping tile edges together, which draws white lines between tiles at fractional zooms
     m.get_root().header.add_child(folium.Element(
-        "<title>Wildfire tracker: live map</title><style>.folium-map.leaflet-container{background:#aad3df}</style>"))
+        "<title>Wildfire tracker: live map</title><style>.folium-map.leaflet-container{background:#aad3df}"
+        ".leaflet-container img.leaflet-tile{width:257px!important;height:257px!important;mix-blend-mode:normal!important}</style>"))
     for e in old.itertuples():
         folium.CircleMarker([e.lat, e.lon], radius=2, color="#bbbbbb", weight=0, fill=True, fill_opacity=0.6,
                             tooltip="Burning before the start date, not scored").add_to(m)

@@ -13,9 +13,9 @@ import pandas as pd
 from PIL import Image
 
 sys.path.insert(0, ".")
-from events import clean, footprint_km2, load_year, track  # noqa: E402
+from events import CELL_KM, clean, load_year, track  # noqa: E402
 from model import GREY, X_COLS, events_with_weather, logistic, recall_at_budget  # noqa: E402
-from wildfires import INK, PINK, style  # noqa: E402
+from wildfires import INK, PINK, style, to_km  # noqa: E402
 
 OUT = Path("docs/media")
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
@@ -91,8 +91,8 @@ def pr_sweep(t):
         for k, (p, c, w) in preds.items():
             prec, rec = curves[k]
             keep = rec <= r
-            ax.plot(rec[keep], prec[keep], color=c, lw=w, label=f"{k} (PR-AUC {average_precision_score(t.large, p):.2f})")
-            at = prec[keep][np.argmax(rec[keep])] if keep.any() else np.nan  # precision at the current recall
+            at = np.interp(r, rec[::-1], prec[::-1])  # precision at the current recall
+            ax.plot([r, *rec[keep]], [at, *prec[keep]], color=c, lw=w, label=f"{k} (PR-AUC {average_precision_score(t.large, p):.2f})")
             ax.scatter([r], [at], color=c, s=28, zorder=3)
             lines.append(f"{k.lower()}: {at:.0%}")
         ax.axvline(r, color=INK, lw=0.6, alpha=0.3)
@@ -100,8 +100,9 @@ def pr_sweep(t):
         ax.set_xlabel("Recall (share of large fires on the list)", color=INK)
         ax.set_ylabel("Precision (share of the list that grew large)", color=INK)
         ax.set_title(f"Precision at {r:.0%} recall, 2024", color=INK, fontweight="bold", loc="left")
-        ax.text(0.98, 0.62, "precision\n" + "\n".join(lines), color=INK, fontsize=9, ha="right", va="top")
-        ax.legend(frameon=False, labelcolor=INK, fontsize=9)
+        ax.text(0.98, 0.62, "precision\n" + "\n".join(lines), color=INK, fontsize=9, ha="right", va="top",
+                bbox={"facecolor": "white", "edgecolor": "none", "pad": 3})
+        ax.legend(labelcolor=INK, fontsize=9, facecolor="white", edgecolor="none", framealpha=1)
         style(ax)
         fig.tight_layout()
         frames.append(frame(fig))
@@ -133,6 +134,11 @@ def two_fires(t, name="two_fires.gif", bg="white", ink=INK, grey=GREY):
     pts = {k: fire_points(r) for k, r in rows.items()}
     xy = {k: km_axes(pts[k], rows[k]) for k in rows}
     pct = t.risk.rank(pct=True)
+    # one grid per fire, so the running footprint can only grow and ends at the published value
+    cells = {k: pd.Series(map(tuple, np.floor(to_km(p.latitude, p.longitude, p.latitude.mean(), p.longitude.mean()) / CELL_KM)),
+                          index=p.index) for k, p in pts.items()}
+    for k, r in rows.items():
+        assert abs(cells[k].nunique() * CELL_KM ** 2 - r.footprint_km2) < 0.01, k
     days = max(int(p.day.max()) for p in pts.values())
     span = max(np.ptp(v) for pair in xy.values() for v in pair) + 4  # km; one scale for both panels
     frames = []
@@ -146,7 +152,7 @@ def two_fires(t, name="two_fires.gif", bg="white", ink=INK, grey=GREY):
             ax.scatter(x[seen & ~today], y[seen & ~today], s=6, color=grey, alpha=0.5, lw=0)
             ax.scatter(x[today], y[today], s=10, color=ink, lw=0)
             ax.scatter(x[day1], y[day1], s=18, color=PINK, lw=0, zorder=3)
-            area = footprint_km2(p.latitude[seen].to_numpy(), p.longitude[seen].to_numpy()) if seen.any() else 0
+            area = cells[k][seen].nunique() * CELL_KM ** 2
             rank = 100 * (1 - pct[t.event_id == k].iloc[0])
             caught = r.risk >= t.risk.quantile(0.9)
             ax.set_title(f"Ranked in the top {rank:.0f}% on day 1",
@@ -185,6 +191,7 @@ def season(t):
             ax.scatter(small.lon, small.lat, s=2, color=INK, alpha=0.35, lw=0)
             ax.scatter(big.lon, big.lat, s=14, color=PINK, lw=0)
             ax.set(xlim=(w, e), ylim=(s, n), aspect="equal", xticks=[], yticks=[])
+            ax.set_anchor("N")  # panel titles level
             ax.set_title(f"{name}: {len(here):,} new fires, {len(big):,} large", color=INK, fontsize=9,
                          loc="left")
             for sp in ax.spines.values():

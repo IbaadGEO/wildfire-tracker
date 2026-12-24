@@ -17,8 +17,8 @@ def svg(height, c, body):
 def watch_list(c):
     scores = json.loads((HERE.parent / "results/metrics.json").read_text())["large"]
     out = [f'<text x="40" y="50" fill="{c["soft"]}">Large fires of 2024. One dot is 1%. Pink: in the top 10% of the ranking.</text>']
-    for x0, name, key in ((40, "Hotspot count", "Day-one size rule"), (640, "Gradient boosting", "Gradient boosting")):
-        caught = round(scores[key]["recall_at_10pct"] * 100)
+    for x0, name in ((40, "Hotspot count"), (640, "Gradient boosting")):
+        caught = round(scores[name]["recall_at_10pct"] * 100)
         out.append(f'<text x="{x0}" y="104" font-size="28" fill="{c["ink"]}">{name}</text>')
         for i in range(100):
             x, y = x0 + 12 + i % 20 * 26, 140 + i // 20 * 30

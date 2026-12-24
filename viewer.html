@@ -33,6 +33,7 @@
   .cal svg { display: block; width: 100%; min-width: 640px; height: auto; }
   .cal text { font-size: 11px; fill: var(--grey); }
   .cal rect { transform-box: fill-box; transform-origin: center; }
+  .cal rect.none { fill: #fff; stroke: #b9adb3; }
   .cal rect.on { stroke: var(--ink); stroke-width: 1.5; }
   .cal.in rect { animation: pop .35s cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(var(--w) * 16ms); }
   @keyframes pop { from { opacity: 0; transform: scale(.2); } }
@@ -147,7 +148,7 @@ async function setup(sec) {
   sec.tabIndex = -1;
   sec.addEventListener("keydown", e => {
     if (e.target === slider && e.key.startsWith("Arrow")) return;  // the slider handles its own arrows
-    if (e.key === " ") { e.preventDefault(); play.click(); }
+    if (e.key === " " && e.target.tagName !== "BUTTON") { e.preventDefault(); play.click(); }
     if (e.key === "ArrowLeft") back.click();
     if (e.key === "ArrowRight") next.click();
   });
@@ -164,12 +165,14 @@ async function calendar() {
   const dayOf = i => new Date(Date.UTC(2024, 0, 1 + i));
   const ordinal = n => n + (n > 10 && n < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
   const month = (d, style) => d.toLocaleDateString("en-GB", { month: style, timeZone: "UTC" });
-  document.getElementById("calnote").textContent = `One square per day. Colour: new fires that later reached ${data.threshold_km2} km².`;
+  document.getElementById("calnote").textContent = `One square per day. Colour: new fires that later reached ${data.threshold_km2} km². Outlined: no satellite data, or too near the start or end of the year to count.`;
+  const none = data.places["All four"].fires.map(n => !n);
   let picked, rects;
   const say = i => {
     const { fires, large } = data.places[picked], d = dayOf(i);
     rects.forEach((r, k) => r.classList.toggle("on", k === i));
-    read.textContent = `${ordinal(d.getUTCDate())} of ${month(d, "long")}: ${fires[i].toLocaleString("en-GB")} new fires, ${large[i]} grew large`;
+    read.textContent = `${ordinal(d.getUTCDate())} of ${month(d, "long")}: ` + (none[i] ? (i < 2 || i > 351 ? "not counted" : "no satellite data")
+      : `${fires[i].toLocaleString("en-GB")} new fires, ${large[i]} grew large`);
   };
   const show = place => {
     picked = place;
@@ -179,7 +182,7 @@ async function calendar() {
     let svg = `<svg viewBox="0 0 ${LEFT + 53 * S} ${TOP + 7 * S}" role="img" tabindex="0" aria-label="Calendar of 2024 for ${place}. Use the arrow keys to read each day.">`;
     ["Mon", "Wed", "Fri"].forEach((n, k) => { svg += `<text x="0" y="${TOP + (2 * k + 0.75) * S}">${n}</text>`; });
     for (let m = 0; m < 12; m++) svg += `<text x="${LEFT + Math.ceil((Date.UTC(2024, m, 1) - Date.UTC(2024, 0, 1)) / 864e5 / 7) * S}" y="11">${month(new Date(Date.UTC(2024, m, 1)), "short")}</text>`;
-    large.forEach((v, i) => { svg += `<rect style="--w:${col(i)}" x="${LEFT + col(i) * S}" y="${TOP + (i % 7) * S}" width="${S - 2}" height="${S - 2}" rx="3" fill="${SHADES[shade(v)]}"/>`; });
+    large.forEach((v, i) => { svg += `<rect style="--w:${col(i)}" x="${LEFT + col(i) * S}" y="${TOP + (i % 7) * S}" width="${S - 2}" height="${S - 2}" rx="3" ${none[i] ? 'class="none"' : `fill="${SHADES[shade(v)]}"`}/>`; });
     box.innerHTML = svg + "</svg>";
     rects = [...box.querySelectorAll("rect")];
     for (const b of places.children) b.setAttribute("aria-pressed", b.textContent === place);
@@ -187,6 +190,7 @@ async function calendar() {
     let at = large.indexOf(peak);
     say(at);
     const el = box.firstChild;
+    box.scrollLeft = rects[at].getBoundingClientRect().left - el.getBoundingClientRect().left - box.clientWidth / 2;  // narrow screens
     el.onpointermove = el.onpointerdown = e => { const i = rects.indexOf(e.target); if (i >= 0) say(at = i); };
     el.onkeydown = e => {
       const step = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 }[e.key];

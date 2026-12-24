@@ -8,7 +8,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/two_fires-dark.gif">
-  <img src="docs/media/two_fires.gif" width="820" alt="Two 2024 fires in the western United States, day by day. Left: 75 hotspots over about 14 km² on day 1, ranked in the top 1%, 128 km² after 10 days. Right: 6 hotspots on day 1, ranked in the top 38%, 274 km² after 7 days.">
+  <img src="docs/media/two_fires.gif" width="820" alt="Two 2024 fires in the western United States, day by day. Left: 75 hotspots within a 14 km² boundary on day 1, ranked in the top 1%, 128 km² after 10 days. Right: 6 hotspots on day 1, ranked in the top 38%, 274 km² after 7 days.">
 </picture>
 
 <sub>Two fires from the 2024 test year. Pink: detections on day 1, the only fire data used for the ranking. Left: ranked in the top 1%, 128 km² after 10 days. Right: ranked in the top 38%, 274 km² after 7 days.</sub>
@@ -116,9 +116,9 @@ The model stayed ahead of hotspot count in both. Fires next to a gap were more o
 
 <sub>Map for the 17th to the 24th of December 2026. Basemap © OpenStreetMap contributors.</sub>
 
-The [map](https://ibaadgeo.github.io/wildfire-tracker/risk_map.html) scores fires that started in the last seven days and [updates daily](.github/workflows/refresh-map.yml) at 06:30 UTC. Pink marks fires whose score would be in the top 10% of 2024, so the pink share changes from week to week. Grey fires were already burning when the seven days began and are not scored.
+The [map](https://ibaadgeo.github.io/wildfire-tracker/risk_map.html) scores fires that started in the last seven days and [updates daily](.github/workflows/refresh-map.yml). Pink marks fires whose score would be in the top 10% of 2024, so the pink share changes from week to week. Grey fires were already burning when the seven days began and are not scored.
 
-Scores give an order within the week and are not calibrated probabilities. The live inputs differ from the training data: NOAA-20 replaces S-NPP, and Open-Meteo replaces NASA POWER. The map areas include parts of neighbouring countries, and the latest day may be incomplete.
+Scores give an order within the week and are not calibrated probabilities. The live inputs differ from the training data: NOAA-20 replaces S-NPP when the S-NPP file is empty, and Open-Meteo replaces NASA POWER. The map areas include parts of neighbouring countries, and the latest day may be incomplete.
 
 ## Method
 
@@ -177,7 +177,7 @@ python wildfires.py --area 129,-20,146,-10 --days 5   # the five-day tracker
 
 No API key is needed. The five-day tracker also accepts `FIRMS_MAP_KEY`. The first weather download makes around 9,400 requests to NASA POWER and takes over an hour. Later runs use the cache in `data/`.
 
-Results are in [metrics.json](results/metrics.json), [static_check.json](results/static_check.json), [gap_check.json](results/gap_check.json) and [live.json](results/live.json). 
+Results are in [metrics.json](results/metrics.json), [static_check.json](results/static_check.json), [gap_check.json](results/gap_check.json) and [live.json](results/live.json).
 
 ## References
 

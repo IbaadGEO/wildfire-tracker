@@ -91,7 +91,7 @@ def run_label(train, test, y_name, cols):
     ytr, yte = train[y_name].to_numpy(), test[y_name].to_numpy()
     lr = logistic(cols).fit(train[cols], ytr)
     hgb = boosted(train[cols], ytr, train.month)
-    preds = {"Day-one size rule": test.n_hot.to_numpy(),
+    preds = {"Hotspot count": test.n_hot.to_numpy(),
              "Logistic regression": lr.predict_proba(test[cols])[:, 1],
              "Gradient boosting": hgb.predict_proba(test[cols])[:, 1]}
     return hgb, preds, {k: scores((yte, p)) for k, p in preds.items()}
@@ -114,7 +114,7 @@ def by_country(test, y, preds):
 
 
 def pr_chart(y, preds, threshold, path):
-    colours = {"Day-one size rule": GREY, "Logistic regression": INK, "Gradient boosting": PINK}
+    colours = {"Hotspot count": GREY, "Logistic regression": INK, "Gradient boosting": PINK}
     fig, ax = plt.subplots(figsize=(6.5, 5))
     for name, p in preds.items():
         prec, rec, _ = precision_recall_curve(y, p)
@@ -123,9 +123,9 @@ def pr_chart(y, preds, threshold, path):
     ax.axhline(y.mean(), color=GREY, ls=":", lw=1)
     ax.text(0.01, y.mean() + 0.01, f"random ranking ({y.mean():.1%} of fires are large)", color=GREY, ha="left",
             va="bottom", fontsize=8)
-    ax.set_xlabel("Recall (share of large fires caught)", color=INK)
-    ax.set_ylabel("Precision (share of alerts that were large)", color=INK)
-    ax.set_title(f"2024 test year: fires that grew past {threshold} km²", color=INK, fontweight="bold")
+    ax.set_xlabel("Recall (share of large fires on the list)", color=INK)
+    ax.set_ylabel("Precision (share of the list that grew large)", color=INK)
+    ax.set_title(f"2024 test year: fires that reached {threshold} km²", color=INK, fontweight="bold")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.legend(frameon=False, labelcolor=INK, fontsize=9)
@@ -141,8 +141,8 @@ def importance_chart(model, test, y, cols, path):
     imp = pd.Series(r.importances_mean, index=[LABELS.get(c, c) for c in cols]).sort_values()
     fig, ax = plt.subplots(figsize=(6.5, 5))
     ax.barh(imp.index, imp.values, color=[PINK if v == imp.max() else INK for v in imp.values])
-    ax.set_xlabel("Drop in PR-AUC when the feature is shuffled (2024)", color=INK)
-    ax.set_title("What the model leans on (all day-one values)", color=INK, fontweight="bold")
+    ax.set_xlabel("Drop in PR-AUC when the input is shuffled", color=INK)
+    ax.set_title("Permutation importance, 2024 test year", color=INK, fontweight="bold")
     style(ax)
     fig.tight_layout()
     fig.savefig(path, dpi=150)

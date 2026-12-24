@@ -15,6 +15,8 @@ W, H, MS = 960, 540, 90  # frame size and duration
 JS = """
 window.M = Object.values(window).find(v => v instanceof L.Map);
 M.options.zoomSnap = 0;
+M._fadeAnimated = false;  // no half-faded tiles in a frame
+window.TILES = Object.values(M._layers).find(l => l instanceof L.TileLayer);
 const pins = [];
 M.eachLayer(l => { if (l instanceof L.CircleMarker && l.getPopup() && l.options.color === '#E8447A')
   pins.push([+(l.getPopup().getContent().textContent || String(l.getPopup().getContent())).match(/score: ([\\d.]+)/)[1], l]); });
@@ -55,7 +57,8 @@ def main():
 
         def view(lat, lon, z):
             page.evaluate(f"M.setView([{lat},{lon}],{z},{{animate:false}})")
-            page.wait_for_timeout(120)
+            page.wait_for_function("!TILES.isLoading()", timeout=15000)
+            page.wait_for_timeout(60)
 
         def fly(a, b, n):
             for i in range(1, n + 1):

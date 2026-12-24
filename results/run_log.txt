@@ -18,7 +18,7 @@ Second label: lasts 4 days or more
 {
   "threshold_km2": 10,
   "large": {
-    "Day-one size rule": {
+    "Hotspot count": {
       "pr_auc": 0.374,
       "recall_at_10pct": 0.582,
       "base_rate": 0.03,
@@ -41,7 +41,7 @@ Second label: lasts 4 days or more
     }
   },
   "large_no_lat_month": {
-    "Day-one size rule": {
+    "Hotspot count": {
       "pr_auc": 0.374,
       "recall_at_10pct": 0.582,
       "base_rate": 0.03,
@@ -64,7 +64,7 @@ Second label: lasts 4 days or more
     }
   },
   "long": {
-    "Day-one size rule": {
+    "Hotspot count": {
       "pr_auc": 0.158,
       "recall_at_10pct": 0.306,
       "base_rate": 0.062,

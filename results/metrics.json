@@ -4,7 +4,7 @@
   "events_2024": 134798,
   "weather_missing_share": 0.0,
   "large": {
-    "Day-one size rule": {
+    "Hotspot count": {
       "pr_auc": 0.374,
       "recall_at_10pct": 0.582,
       "base_rate": 0.03,
@@ -44,7 +44,7 @@
     "Overpasses": 0.0002
   },
   "large_no_lat_month": {
-    "Day-one size rule": {
+    "Hotspot count": {
       "pr_auc": 0.374,
       "recall_at_10pct": 0.582,
       "base_rate": 0.03,
@@ -67,7 +67,7 @@
     }
   },
   "large_no_weather": {
-    "Day-one size rule": {
+    "Hotspot count": {
       "pr_auc": 0.374,
       "recall_at_10pct": 0.582,
       "base_rate": 0.03,
@@ -90,7 +90,7 @@
     }
   },
   "long": {
-    "Day-one size rule": {
+    "Hotspot count": {
       "pr_auc": 0.158,
       "recall_at_10pct": 0.306,
       "base_rate": 0.062,
