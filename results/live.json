@@ -1,9 +1,9 @@
 {
-  "made": "2026-12-25 14:13 UTC",
+  "made": "2026-12-26 13:40 UTC",
   "sensor": "VIIRS_NOAA20_NRT",
-  "window": "2026-12-18 to 2026-12-25",
-  "detections": 36924,
-  "events": 2428,
-  "scored": 1887,
-  "top_band": 65
+  "window": "2026-12-19 to 2026-12-26",
+  "detections": 36506,
+  "events": 2236,
+  "scored": 1839,
+  "top_band": 68
 }
